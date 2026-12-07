@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShoppingBag } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -16,6 +17,11 @@ import {
   getPublicSections,
 } from '@/features/home/api/home-api';
 import { flattenOrderedSections } from '@/features/home/api/map-product';
+import {
+  buildHomeJsonLd,
+  buildHomeMetadata,
+  serializeJsonLd,
+} from '@/features/home/api/home-seo';
 import { HeroSection } from '@/features/home/components/hero-section';
 import { CategoryStripSection } from '@/features/home/components/category-strip-section';
 import { FlashSaleSection } from '@/features/home/components/flash-sale-section';
@@ -24,6 +30,11 @@ import { SecondaryBannersSection } from '@/features/home/components/secondary-ba
 import { FeaturedProductsSection } from '@/features/home/components/featured-products-section';
 
 export const revalidate = 120;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteConfig = await getCachedSiteConfig();
+  return buildHomeMetadata(siteConfig);
+}
 
 export default async function HomePage() {
   const [siteConfig, heroBanners, categories, sections, flashSales, featured] = await Promise.all([
@@ -37,6 +48,7 @@ export default async function HomePage() {
 
   const orderedSections = flattenOrderedSections(sections);
   const storeName = siteConfig.storeName || 'DIANO';
+  const jsonLdScript = serializeJsonLd(buildHomeJsonLd(siteConfig));
 
   const hasAnyContent =
     heroBanners.length > 0 ||
@@ -48,6 +60,10 @@ export default async function HomePage() {
   if (!hasAnyContent) {
     return (
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6" data-testid="home-empty-state">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdScript }}
+        />
         <h1 className="sr-only">{storeName}</h1>
         <EmptyState
           icon={<ShoppingBag className="h-6 w-6" aria-hidden="true" />}
@@ -68,6 +84,10 @@ export default async function HomePage() {
 
   return (
     <div className="pb-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript }}
+      />
       <h1 className="sr-only">{storeName}</h1>
 
       {/* 1. Hero Banner Carousel (LCP priority on slide 0) */}
