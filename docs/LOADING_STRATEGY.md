@@ -1,0 +1,46 @@
+# DIANO Storefront (`diano-client`) — Streaming, Caching & Loading Architecture
+
+> **Core Principle:** Data loads one-by-one; the user never waits on the slowest API request; skeletons reserve exact aspect-ratios so CLS stays near `0`.
+
+## 1. Shell Caching (Server Components)
+The `(shop)` layout shell (`AnnouncementBar`, `Header`, `CategoryNav`, `Footer`) fetches public storefront data directly from `API_BASE_URL` via `getCached()` (`src/lib/api/server-client.ts`) with Next.js ISR caching:
+- `/public/site-config`: `revalidate: 300`, `tags: ['site-config']`
+- `/categories`: `revalidate: 300`, `tags: ['categories']`
+- `/public/pages`: `revalidate: 300`, `tags: ['pages']`
+- `/public/banners?placement=ANNOUNCEMENT_BAR`: `revalidate: 300`, `tags: ['banners']`
+- Shell fetches use `Promise.allSettled` so a failure in one call degrades gracefully without crashing the layout.
+
+## 2. Streaming & Fault Isolation (`<SectionBoundary>`)
+Every data-driven page section is an independent async Server Component wrapped in `<SectionBoundary fallback={<MatchingSkeleton />}>` (`src/components/shared/section-boundary.tsx`):
+- Combines React `<Suspense>` (independent streaming) + React ErrorBoundary (isolated failure with Retry button).
+- One slow or failing section never blocks or crashes sibling sections.
+
+## 3. Zero-CLS Skeleton Variants (`src/components/shared/skeletons.tsx`)
+- `ProductCardSkeleton` (`aspect-[3/4]` image slot + title/price placeholders)
+- `ProductRowSkeleton` (header + responsive 2/3/4-column grid)
+- `BannerSkeleton` (`aspect-[16/7]` / `sm:aspect-[21/8]`)
+- `CategoryStripSkeleton` (square category tiles)
+- `TextBlockSkeleton` (CMS/prose lines)
+
+## 4. Below-the-Fold & Heavy Client JS Deferral
+- `<LazyOnView rootMargin="300px">` (`src/components/shared/lazy-on-view.tsx`) defers mounting below-the-fold client subtrees until near the viewport.
+- Heavy client modules (Embla carousels, Mega-Menu panel content, Cart Drawer, Search Overlay) use `next/dynamic` or mount lazily on first open — never shipped in the initial above-the-fold bundle.
+- Mega-menu uses the cached category tree fetched once in the shell; **no fetch-per-hover**.
+
+## 5. Image Optimization (`src/lib/media/cloudinary.ts`)
+- Exclusively `next/image` with explicit `sizes` and blur placeholder (`IMAGE_BLUR_PLACEHOLDER`).
+- `priority` ONLY on the first Hero/LCP image; lazy loading for all other images.
+- `buildCloudinaryUrl(src, { width })` applies `f_auto,q_auto,w_<width>` to `res.cloudinary.com` assets.
+
+## 6. Motion & Client Query Rules
+- Global `<MotionConfig reducedMotion="user">` (`src/providers/motion-provider.tsx`) honors OS `prefers-reduced-motion`.
+- TanStack Query (`src/providers/query-provider.tsx`): `staleTime: 60s`, `refetchOnWindowFocus: false` for catalog, no retry on `4xx`. Search inputs debounce `300ms` and cancel stale requests via `AbortSignal`.
+
+## 7. Per-Page Perf Reference (Dev Notes)
+| Page | Cached in Shell (`300s`) | Streams via `<SectionBoundary>` | Page `revalidate` |
+|---|---|---|---|
+| `/` (Home) | site-config, categories, pages, announcement | Hero, Flash Sales, Category Strip, Featured, Curated Sections | `60s` |
+| `/products` | Shell | Product grid (SSR dynamic) | `no-store` |
+| `/products/[slug]` | Shell | Related products, Verified reviews | `60s` |
+| `/categories/[slug]` | Shell | Category top banner, Filtered products | `120s` |
+| `/pages/[slug]` | Shell | Page content blocks | `300s` |
