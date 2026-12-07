@@ -54,8 +54,8 @@ export function ProductCard({
         className
       )}
     >
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-mint/40">
-        <Link href={href} className="block h-full w-full" aria-label={name}>
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-mint/40 dark:ring-1 dark:ring-white/10">
+        <Link href={href} prefetch={false} className="block h-full w-full" aria-label={name}>
           {resolvedSrc ? (
             <Image
               src={resolvedSrc}
@@ -64,7 +64,7 @@ export function ProductCard({
               priority={priorityImage}
               placeholder="blur"
               blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
@@ -105,6 +105,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <Link
           href={href}
+          prefetch={false}
           className="line-clamp-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
         >
           {name}
