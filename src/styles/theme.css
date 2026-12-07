@@ -44,6 +44,18 @@
   --warning-foreground: #ffffff;
   --success: #15965f;
   --success-foreground: #ffffff;
+
+  /* Elevation, Z-Index & Motion Scale */
+  --shadow-card: 0 1px 2px rgba(23, 45, 38, 0.05), 0 4px 12px rgba(23, 45, 38, 0.04);
+  --shadow-elevated: 0 10px 30px rgba(23, 45, 38, 0.12);
+  --z-header: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+  --line-height-bangla: 1.65;
 }
 
 .dark {
@@ -91,4 +103,8 @@
   --warning-foreground: #0b1612;
   --success: #1dbf7a;
   --success-foreground: #07130f;
+
+  /* Elevation — Dark */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
