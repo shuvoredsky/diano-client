@@ -47,10 +47,34 @@ const FORWARDED_REQUEST_HEADERS = [
 
 const FIRST_PARTY_COOKIES = ['diano_cart_token', 'diano_checkout_secret'] as const;
 
-function isAllowedPath(joinedPath: string): boolean {
-  if (!joinedPath || joinedPath.includes('..') || joinedPath.startsWith('admin/') || joinedPath.startsWith('internal/')) {
+function isAllowedPath(segments: string[]): boolean {
+  if (!segments || segments.length === 0) return false;
+
+  for (const seg of segments) {
+    let decoded = seg;
+    try {
+      decoded = decodeURIComponent(seg);
+    } catch {
+      return false;
+    }
+    if (
+      !decoded ||
+      decoded === '.' ||
+      decoded === '..' ||
+      decoded.includes('..') ||
+      decoded.includes('/') ||
+      decoded.includes('\\') ||
+      /[\u0000-\u001F\u007F]/.test(decoded)
+    ) {
+      return false;
+    }
+  }
+
+  const joinedPath = segments.join('/');
+  if (/(?:^|\/)(?:admin|internal)(?:\/|$)/i.test(joinedPath)) {
     return false;
   }
+
   return ALLOWED_PREFIXES.some(
     (prefix) => joinedPath === prefix.replace(/\/$/, '') || joinedPath.startsWith(prefix)
   );
@@ -106,9 +130,10 @@ async function handleProxy(
   context: { params: Promise<{ path: string[] }> }
 ): Promise<NextResponse> {
   const { path } = await context.params;
-  const joinedPath = (path ?? []).join('/');
+  const segments = path ?? [];
+  const joinedPath = segments.join('/');
 
-  if (!isAllowedPath(joinedPath)) {
+  if (!isAllowedPath(segments)) {
     return NextResponse.json(
       { success: false, statusCode: 404, message: 'Unsupported storefront proxy endpoint' },
       { status: 404 }
@@ -176,7 +201,7 @@ async function handleProxy(
       httpOnly: true,
       secure: isProd,
       sameSite: 'lax',
-      path: '/',
+      path: '/api/proxy',
       maxAge: 30 * 24 * 60 * 60,
     });
   }
@@ -187,7 +212,7 @@ async function handleProxy(
       httpOnly: true,
       secure: isProd,
       sameSite: 'lax',
-      path: '/',
+      path: '/api/proxy',
       maxAge: 2 * 60 * 60,
     });
   }

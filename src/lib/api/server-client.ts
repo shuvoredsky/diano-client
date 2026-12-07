@@ -65,3 +65,23 @@ export async function serverFetch<T>(
 
   return payload;
 }
+
+export interface CachedFetchOptions {
+  revalidate: number | false;
+  tags?: string[];
+  searchParams?: ServerFetchOptions['searchParams'];
+}
+
+/**
+ * Typed convenience wrapper for ISR/RSC cached GET requests directly against `API_BASE_URL`.
+ */
+export async function getCached<T>(
+  path: string,
+  options: CachedFetchOptions
+): Promise<ApiSuccessResponse<T>> {
+  return serverFetch<T>(path, {
+    revalidate: options.revalidate,
+    tags: options.tags,
+    searchParams: options.searchParams,
+  });
+}
