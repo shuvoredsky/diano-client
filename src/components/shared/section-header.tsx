@@ -29,7 +29,7 @@ export function SectionHeader({
         <Link
           href={viewAllHref}
           prefetch={false}
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-deep"
+          className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-forest transition-colors hover:underline dark:text-primary"
         >
           <span>{viewAllLabel}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -30,8 +30,11 @@ export async function serverFetch<T>(
     }
   }
 
+  const bypassCacheForE2e =
+    process.env.NODE_ENV !== 'production' && process.env.DISABLE_SERVER_FETCH_CACHE === '1';
+
   const nextOptions: NextFetchRequestConfig | undefined =
-    options.revalidate !== undefined || options.tags
+    !bypassCacheForE2e && (options.revalidate !== undefined || options.tags)
       ? {
           ...(options.revalidate !== undefined ? { revalidate: options.revalidate } : {}),
           ...(options.tags ? { tags: options.tags } : {}),
@@ -44,7 +47,11 @@ export async function serverFetch<T>(
       Accept: 'application/json',
       ...options.headers,
     },
-    ...(options.cache ? { cache: options.cache } : {}),
+    ...(bypassCacheForE2e
+      ? { cache: 'no-store' as const }
+      : options.cache
+        ? { cache: options.cache }
+        : {}),
     ...(nextOptions ? { next: nextOptions } : {}),
   });
 

@@ -33,6 +33,7 @@ export default defineConfig({
         NEXT_PUBLIC_SITE_URL: BASE_URL,
         NEXT_PUBLIC_API_BASE_PATH: '/api/proxy',
         NEXT_PUBLIC_SOCKET_URL: `http://127.0.0.1:${MOCK_API_PORT}`,
+        DISABLE_SERVER_FETCH_CACHE: '1',
       },
     },
   ],

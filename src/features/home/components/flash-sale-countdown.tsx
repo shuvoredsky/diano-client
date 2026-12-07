@@ -90,7 +90,7 @@ export function FlashSaleCountdown({ sale }: FlashSaleCountdownProps) {
             <p className="max-w-xl text-sm text-muted-foreground">{sale.description}</p>
           ) : null}
           {itemCount > 0 ? (
-            <p className="text-xs font-medium text-forest">
+            <p className="text-xs font-medium text-forest dark:text-primary">
               {itemCount} {itemCount === 1 ? 'deal' : 'deals'} live now
             </p>
           ) : null}

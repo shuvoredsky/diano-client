@@ -55,7 +55,7 @@ export function ProductCard({
       )}
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-mint/40 dark:ring-1 dark:ring-white/10">
-        <Link href={href} prefetch={false} className="block h-full w-full" aria-label={name}>
+        <Link href={href} prefetch={false} className="relative block h-full w-full" aria-label={name}>
           {resolvedSrc ? (
             <Image
               src={resolvedSrc}
@@ -82,7 +82,7 @@ export function ProductCard({
             </Badge>
           )}
           {inStock && discountPct !== null && (
-            <Badge className="bg-primary text-[10px] text-primary-foreground">
+            <Badge className="bg-forest text-[10px] text-white">
               -{discountPct}%
             </Badge>
           )}
