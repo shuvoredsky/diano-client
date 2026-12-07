@@ -40,8 +40,14 @@ export function StoreHeader({
   const lastScrollY = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [logoError, setLogoError] = useState(false);
   const storeName = siteConfig.storeName || 'DIANO';
-  const safeLogo = isSafeUrl(siteConfig.logo) ? siteConfig.logo!.trim() : null;
+  const safeLogo =
+    !logoError &&
+    isSafeUrl(siteConfig.logo) &&
+    /^https:\/\/res\.cloudinary\.com\//i.test(siteConfig.logo!.trim())
+      ? siteConfig.logo!.trim()
+      : null;
 
   useEffect(() => {
     function handleOpenDrawer() {
@@ -124,7 +130,7 @@ export function StoreHeader({
 
           <Link
             href="/"
-            aria-label={`${storeName} Home`}
+            aria-label={safeLogo ? `${storeName} Home` : undefined}
             className="inline-flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
             {safeLogo ? (
@@ -134,11 +140,15 @@ export function StoreHeader({
                 width={120}
                 height={36}
                 priority
+                onError={() => setLogoError(true)}
                 className="h-8 w-auto object-contain"
               />
             ) : (
               <>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-forest font-display text-base font-extrabold text-white">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-forest font-display text-base font-extrabold text-white"
+                >
                   {storeName.charAt(0).toUpperCase()}
                 </span>
                 <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
@@ -183,6 +193,7 @@ export function StoreHeader({
 
           <Link
             href="/wishlist"
+            prefetch={false}
             aria-label={`Wishlist (${wishlistCount} items)`}
             className="relative hidden h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest sm:inline-flex"
           >
@@ -199,6 +210,7 @@ export function StoreHeader({
 
           <Link
             href="/cart"
+            prefetch={false}
             aria-label={`Cart (${cartCount} items)`}
             className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
           >
@@ -221,8 +233,8 @@ export function StoreHeader({
               <User className="h-5 w-5" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem render={<Link href="/login" />}>Sign in</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/register" />}>Create account</DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/login" prefetch={false} />}>Sign in</DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/register" prefetch={false} />}>Create account</DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/track-order" />}>Track order</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

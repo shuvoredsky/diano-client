@@ -59,6 +59,7 @@ export function MobileBottomNav() {
 
         <Link
           href="/cart"
+          prefetch={false}
           aria-current={pathname === '/cart' ? 'page' : undefined}
           className={navItemClass(pathname === '/cart')}
         >
@@ -68,6 +69,7 @@ export function MobileBottomNav() {
 
         <Link
           href="/account"
+          prefetch={false}
           aria-current={pathname?.startsWith('/account') ? 'page' : undefined}
           className={navItemClass(Boolean(pathname?.startsWith('/account')))}
         >

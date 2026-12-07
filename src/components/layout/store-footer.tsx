@@ -45,7 +45,10 @@ export function StoreFooter({ siteConfig, pages }: StoreFooterProps) {
         {/* Column 1: Brand & Social */}
         <div className="space-y-4">
           <Link href="/" className="inline-flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-forest font-display text-sm font-extrabold text-white">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-forest font-display text-sm font-extrabold text-white"
+            >
               {storeName.charAt(0).toUpperCase()}
             </span>
             <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
