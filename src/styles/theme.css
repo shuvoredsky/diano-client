@@ -1,0 +1,94 @@
+:root {
+  /* DIANO Brand Foundation — Light */
+  --background: #f2faf6;
+  --foreground: #172d26;
+  --card: #ffffff;
+  --card-foreground: #172d26;
+  --popover: #ffffff;
+  --popover-foreground: #172d26;
+
+  /* Brand Primary & Mint Accents */
+  --primary: #15965f;
+  --primary-foreground: #ffffff;
+  --primary-deep: #146b45;
+  --mint: #dcefe3;
+  --mint-foreground: #146b45;
+
+  --secondary: #dcefe3;
+  --secondary-foreground: #146b45;
+  --muted: #e6f2ec;
+  --muted-foreground: #5a7066;
+  --accent: #dcefe3;
+  --accent-foreground: #146b45;
+
+  /* Borders & Inputs */
+  --border: #d5e6dc;
+  --input: #d5e6dc;
+  --ring: #15965f;
+  --radius: 0.6875rem;
+
+  /* Storefront Soft Pastels */
+  --pastel-lavender: #f0e7ff;
+  --pastel-lavender-foreground: #5b21b6;
+  --pastel-sky: #e2f3fc;
+  --pastel-sky-foreground: #075985;
+  --pastel-peach: #fff0e7;
+  --pastel-peach-foreground: #9a3412;
+  --pastel-softgreen: #e7f8ec;
+  --pastel-softgreen-foreground: #146b45;
+
+  /* Semantics */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --success: #15965f;
+  --success-foreground: #ffffff;
+}
+
+.dark {
+  /* DIANO Deliberate Deep Forest Palette — Dark */
+  --background: #0b1612;
+  --foreground: #eaf4f0;
+  --card: #11221d;
+  --card-foreground: #eaf4f0;
+  --popover: #11221d;
+  --popover-foreground: #eaf4f0;
+
+  /* Brand Primary & Mint Accents — Dark */
+  --primary: #1dbf7a;
+  --primary-foreground: #07130f;
+  --primary-deep: #15965f;
+  --mint: #18342b;
+  --mint-foreground: #bfead3;
+
+  --secondary: #18342b;
+  --secondary-foreground: #d8f1e4;
+  --muted: #162c24;
+  --muted-foreground: #8da49a;
+  --accent: #18342b;
+  --accent-foreground: #d8f1e4;
+
+  /* Borders & Inputs — Dark */
+  --border: #1e3d33;
+  --input: #1e3d33;
+  --ring: #1dbf7a;
+
+  /* Storefront Soft Pastels — Dark */
+  --pastel-lavender: #251d38;
+  --pastel-lavender-foreground: #d8b4fe;
+  --pastel-sky: #122a38;
+  --pastel-sky-foreground: #7dd3fc;
+  --pastel-peach: #352117;
+  --pastel-peach-foreground: #fdba74;
+  --pastel-softgreen: #143326;
+  --pastel-softgreen-foreground: #86efac;
+
+  /* Semantics — Dark */
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #0b1612;
+  --success: #1dbf7a;
+  --success-foreground: #07130f;
+}
