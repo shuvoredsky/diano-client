@@ -110,12 +110,12 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
 
   function handleToggle(id: string) {
     setHasEverOpened(true);
+    const wasHoverOpened = openedByHoverRef.current;
+    openedByHoverRef.current = false;
     setOpenCategoryId((prev) => {
-      if (prev === id && openedByHoverRef.current) {
-        openedByHoverRef.current = false;
+      if (prev === id && wasHoverOpened) {
         return id;
       }
-      openedByHoverRef.current = false;
       return prev === id ? null : id;
     });
   }

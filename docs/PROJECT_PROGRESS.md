@@ -47,3 +47,15 @@
   - `npm run lint`: 0 errors, 0 warnings
   - `npm test`: 9 test files, 32 tests passed (including proxy, components, loading primitives, and shell layout)
   - `npm run test:e2e`: 4/4 Playwright tests passed across 360px, 768px, 1280px viewports with 0 serious/critical `@axe-core/playwright` violations and 0 console errors.
+
+### Phase 2 Build Baseline (Part 0 Reference for Phase 3 Comparison)
+- **Next.js 16.4.6 (Turbopack) Static JS Chunks:** 13 chunks, **893.7 KB total** raw static JS (`2teok46aj75fk.js` 223.7 KB, `0dg2t7sbjajrm.js` 215.3 KB, `3_e5-_cxdtqy2.js` 161.7 KB, `0cz1d0mv5g_q7.js` 110.0 KB, `173b-tdyy6orz.js` 86.3 KB).
+- **Routes:** `○ /`, `○ /_not-found`, `○ /track-order`, `ƒ /api/health`, `ƒ /api/proxy/[...path]`, `ƒ /pages/[slug]`, `ƒ /search`. (Note: Next.js 16 Turbopack `next build` omits the legacy webpack per-route First Load JS column; chunk totals + per-route diff are tracked from `.next/static/chunks`.)
+
+### Re-Enable `prefetch` Checklist (Once Routes Are Built)
+- [ ] `/products/[slug]` (Phase 4)
+- [ ] `/categories/[...slug]` (Phase 4)
+- [ ] `/sections/[slug]` (Phase 4)
+- [ ] `/login` & `/register` (Phase 5)
+- [ ] `/account` & `/wishlist` (Phase 5)
+- [ ] `/cart` (Phase 6)

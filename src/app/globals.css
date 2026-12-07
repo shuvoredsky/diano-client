@@ -15,6 +15,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-deep: var(--primary-deep);
+  --color-forest: var(--primary-deep);
   --color-mint: var(--mint);
   --color-mint-foreground: var(--mint-foreground);
   --color-secondary: var(--secondary);

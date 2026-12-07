@@ -45,7 +45,7 @@ export function StoreHeader({
   const safeLogo =
     !logoError &&
     isSafeUrl(siteConfig.logo) &&
-    /^https:\/\/res\.cloudinary\.com\//i.test(siteConfig.logo!.trim())
+    /^https?:\/\//i.test(siteConfig.logo!.trim())
       ? siteConfig.logo!.trim()
       : null;
 
