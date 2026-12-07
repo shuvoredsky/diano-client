@@ -1,7 +1,18 @@
 import type { Metadata } from 'next';
-import { getPublicEnv } from '@/config/env';
 import type { PublicSiteConfig } from '@/lib/api/shell-data';
 import { resolveMediaUrl } from '@/lib/media/resolve-media-url';
+
+function getSafeSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (raw) {
+    try {
+      return new URL(raw).origin;
+    } catch {
+      // fall through to safe default
+    }
+  }
+  return 'http://localhost:3000';
+}
 
 export function buildHomeMetadata(siteConfig: PublicSiteConfig): Metadata {
   const storeName = siteConfig.storeName || 'DIANO';
@@ -9,7 +20,7 @@ export function buildHomeMetadata(siteConfig: PublicSiteConfig): Metadata {
   const description =
     siteConfig.seoDefaults?.description ||
     'Curated Bangladeshi apparel and lifestyle storefront by DIANO.';
-  const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  const siteUrl = getSafeSiteUrl();
   const safeOgImage = resolveMediaUrl(siteConfig.seoDefaults?.ogImage, { isProduction: true });
 
   return {
@@ -33,7 +44,7 @@ export function buildHomeMetadata(siteConfig: PublicSiteConfig): Metadata {
 
 export function buildHomeJsonLd(siteConfig: PublicSiteConfig): Record<string, unknown> {
   const storeName = siteConfig.storeName || 'DIANO';
-  const siteUrl = getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  const siteUrl = getSafeSiteUrl();
   const safeLogo = resolveMediaUrl(siteConfig.logo, { isProduction: true });
   const supportPhone = siteConfig.contact?.supportPhone || siteConfig.phone;
 

@@ -59,3 +59,25 @@
 - [ ] `/login` & `/register` (Phase 5)
 - [ ] `/account` & `/wishlist` (Phase 5)
 - [ ] `/cart` (Phase 6)
+
+
+---
+
+## Phase 3 — Home Page & Deterministic E2E (Completed)
+
+- **Part 0 Fixes (`e246d81`):**
+  - Deterministic E2E mock API server (`tests/e2e/mock-api/server.mjs` on port `4010`, Next dev on port `3005` with `API_BASE_URL=http://127.0.0.1:4010` + scenario switcher `POST /__mock/scenario`).
+  - Logo/media URL resolver (`src/lib/media/resolve-media-url.ts` + 4 unit tests; dev-only `/uploads/...` resolution against `API_BASE_URL`, `null` in production -> `DIANO` wordmark fallback; logged `GAP-C13`).
+  - Expanded `/api/proxy/[...path]` unit tests to 6 comprehensive test cases (added `%2f` traversal, `PUT` cross-origin block + same-origin allow, `5xx` passthrough, production `Set-Cookie` `Secure` + `Path=/api/proxy` + `diano_refresh_token` never relayed).
+  - Fixed Tailwind 4 `--color-forest` theme registration and React Strict Mode ref-mutation bug in `CategoryMegaMenu`.
+- **Home Features Delivered (`4152a08`..`0e139c3`):**
+  - `docs/UI_ANALYSIS_HOME.md` + `GAP-C14`..`GAP-C18`.
+  - Data layer & pure Decimal-string product mapper (`src/features/home/api/{home-api,map-product,home-seo}.ts`), recursive `displayOrder` ASC section sorting (`sortSectionsByDisplayOrder` + `flattenOrderedSections`).
+  - Streaming ISR Home page (`src/app/(shop)/page.tsx`, `revalidate = 120`): `HeroCarousel` (LCP `priority` + `fetchPriority="high"` on slide 0, reduced-motion-safe autoplay), `CategoryIconStrip` (reusing `React.cache()` shell categories), `FlashSaleCountdown` (Asia/Dhaka-aware UTC epoch timer, zero-hydration-mismatch placeholder, auto-hide + single `router.refresh()`), `DynamicSectionBlock` (first 2 eager, rest `<LazyOnView>`, empty sections skipped, isolated `<SectionBoundary>`), `SecondaryBannersSection`, `FeaturedProductsSection`, `EmptyState` fallback, and `generateMetadata` + `Organization`/`WebSite` JSON-LD.
+- **Phase 3 Build & Bundle Diff vs Phase 2 Baseline:**
+  - Route `/` confirmed `○ /` ISR `Revalidate: 2m`, `Expire: 1y` (compiled in `2.5s`).
+  - Static JS chunks: **17 chunks, 943.0 KB total raw** (vs Phase 2 baseline: 13 chunks, 893.7 KB — `+49.3 KB` total across 4 code-split client islands).
+- **Verification:**
+  - `npm run typecheck`: 0 errors | `npm run lint`: 0 errors, 0 warnings
+  - `npm test`: **12 test files, 46 tests passed**
+  - `npm run test:e2e`: **10/10 Playwright tests passed** (100% deterministic against port-4010 mock API; 0 console errors, 0 horizontal overflow, 0 serious/critical `@axe-core/playwright` violations in light & dark mode).

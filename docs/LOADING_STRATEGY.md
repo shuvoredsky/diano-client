@@ -44,3 +44,11 @@ Every data-driven page section is an independent async Server Component wrapped 
 | `/products/[slug]` | Shell | Related products, Verified reviews | `60s` |
 | `/categories/[slug]` | Shell | Category top banner, Filtered products | `120s` |
 | `/pages/[slug]` | Shell | Page content blocks | `300s` |
+
+
+## 8. Phase 3 Home Performance & Streaming Notes (Appended)
+- **Measured Bundle Diff (Next.js 16.4.6 Turbopack `.next/static/chunks`):**
+  - Phase 2 Baseline: `13 chunks`, `893.7 KB` total raw static JS.
+  - Phase 3 Home: `17 chunks`, `943.0 KB` total raw static JS (`+49.3 KB` across 4 client islands: `HeroCarousel`, `CategoryIconStrip`, `FlashSaleCountdown`, and `next/dynamic`-loaded `ProductCarousel`).
+- **LCP Optimization:** Slide 0 of `HeroCarousel` is the sole image with `priority` and `fetchPriority="high"` (`sizes="(max-width: 768px) 100vw, 1280px"`). All subsequent slides, secondary banners, and product cards are lazy-loaded.
+- **Streaming & Below-the-Fold Isolation:** Hero, Category Strip, Flash Sale, and first 2 Dynamic Sections stream eagerly inside independent `<SectionBoundary>` wrappers; Sections 3+, Secondary Banners, and Featured Products mount lazily via `<LazyOnView rootMargin="300px">`.

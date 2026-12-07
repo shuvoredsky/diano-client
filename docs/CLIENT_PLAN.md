@@ -442,3 +442,18 @@ Detailed in [`BACKEND_GAPS.md`](./BACKEND_GAPS.md). Top gaps affecting `diano-cl
 - **Proxy Hardening (`src/app/api/proxy/[...path]/route.ts`):** Added decoded path-segment traversal blocking (`..`, `%2e%2e`, backslashes) and nested `/admin` + `/internal` segment rejection, verified by 4 unit tests in `tests/unit/api/proxy-route.test.ts`.
 - **SSR Direct Fetch (`src/lib/api/server-client.ts:20-24,69-85`):** Confirmed all RSC/ISR reads (`getCached<T>()`) call `${API_BASE_URL}/api/v1/*` directly (bypassing `/api/proxy`) with Next.js `next: { revalidate, tags }`.
 - **Logo Fallback Safety (`src/components/layout/store-header.tsx`):** `StoreHeader` only renders `<Image>` for verified `https://res.cloudinary.com/...` URLs (matching `next.config.ts` `images.remotePatterns`) and falls back gracefully to the `DIANO` monogram wordmark if `site-config.logo` is a relative backend upload path (e.g., `/uploads/settings/...`) or fails to load.
+
+
+---
+
+## 20. Phase 3 Home Architecture & Revalidation Notes (Appended)
+
+- **ISR & Per-Fetch Revalidation (`src/app/(shop)/page.tsx` + `src/features/home/api/home-api.ts`):**
+  - Page `revalidate = 120`.
+  - `/public/banners?placement=HOME_HERO|HOME_SECONDARY`: `revalidate: 300`, tag `banners`.
+  - `/categories` & `/public/site-config`: deduplicated across `(shop)/layout.tsx` and `(shop)/page.tsx` via `React.cache()` (`revalidate: 300`, tags `categories`, `site-config`).
+  - `/public/sections` & `/public/sections/{slug}/products?page=1&limit=10`: `revalidate: 120`, tags `sections`, `products`.
+  - `/flash-sales`: `revalidate: 60`, tag `flash-sales` (plus client-side `endsAt` expiry verification so cached expired sales hide immediately).
+  - `/products/featured?limit=10`: `revalidate: 120`, tag `products`.
+- **On-Demand `/api/revalidate` Skipped (`GAP-C17`):** `diano-server` does not currently emit revalidation webhooks; `/api/revalidate` will be added in Phase 8 once backend webhook dispatch is defined.
+- **Deterministic E2E Architecture:** `playwright.config.ts` runs `tests/e2e/mock-api/server.mjs` (port `4010`) alongside `next dev` (port `3005`, `API_BASE_URL=http://127.0.0.1:4010`, `DISABLE_SERVER_FETCH_CACHE=1`) so E2E never depends on live `diano-server` or Neon.
