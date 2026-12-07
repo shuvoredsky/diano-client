@@ -1,0 +1,82 @@
+/**
+ * Canonical storefront API endpoint paths (verified against ../diano-server/openapi.json).
+ * Paths are relative to `/api/v1` (routed via same-origin `/api/proxy` in browser or `${API_BASE_URL}/api/v1` in RSC).
+ */
+export const API_ENDPOINTS = {
+  PUBLIC: {
+    SITE_CONFIG: '/public/site-config',
+    BANNERS: '/public/banners',
+    PAGES: '/public/pages',
+    PAGE_BY_SLUG: (slug: string) => `/public/pages/${encodeURIComponent(slug)}`,
+    SECTIONS: '/public/sections',
+    SECTION_PRODUCTS: (slug: string) => `/public/sections/${encodeURIComponent(slug)}/products`,
+  },
+  CATALOG: {
+    CATEGORIES: '/categories',
+    CATEGORY_BY_SLUG: (slug: string) => `/categories/${encodeURIComponent(slug)}`,
+    PRODUCTS: '/products',
+    FEATURED_PRODUCTS: '/products/featured',
+    PRODUCT_BY_SLUG: (slug: string) => `/products/${encodeURIComponent(slug)}`,
+    RELATED_PRODUCTS: (slug: string) => `/products/${encodeURIComponent(slug)}/related`,
+    PRODUCT_REVIEWS: (slug: string) => `/products/${encodeURIComponent(slug)}/reviews`,
+    FLASH_SALES: '/flash-sales',
+  },
+  CART: {
+    ROOT: '/cart',
+    ITEMS: '/cart/items',
+    ITEM_BY_VARIANT: (variantId: string) => `/cart/items/${encodeURIComponent(variantId)}`,
+    MERGE: '/cart/merge',
+    VALIDATE: '/cart/validate',
+  },
+  WISHLIST: {
+    ROOT: '/wishlist',
+    ITEMS: '/wishlist/items',
+    ITEM_BY_VARIANT: (variantId: string) => `/wishlist/items/${encodeURIComponent(variantId)}`,
+    MOVE_TO_CART: (variantId: string) => `/wishlist/items/${encodeURIComponent(variantId)}/move-to-cart`,
+  },
+  CHECKOUT: {
+    SESSIONS: '/checkout/sessions',
+    SESSION_BY_ID: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}`,
+    CUSTOMER_INFO: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/customer-info`,
+    SHIPPING_INFO: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/shipping-info`,
+    DELIVERY_METHOD: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/delivery-method`,
+    PAYMENT_METHOD: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/payment-method`,
+    COUPON: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/coupon`,
+    EVENTS: (id: string) => `/checkout/sessions/${encodeURIComponent(id)}/events`,
+    SHIPPING_METHODS: '/shipping/methods',
+  },
+  ORDERS: {
+    ROOT: '/orders',
+    TRACK: '/orders/track',
+    BY_ID: (id: string) => `/orders/${encodeURIComponent(id)}`,
+    CANCEL: (id: string) => `/orders/${encodeURIComponent(id)}/cancel`,
+    INVOICE: (id: string) => `/orders/${encodeURIComponent(id)}/invoice`,
+    RETURNS: (id: string) => `/orders/${encodeURIComponent(id)}/returns`,
+    MY_RETURNS: '/orders/returns/my',
+    RETURN_REASONS: '/reasons',
+  },
+  PAYMENTS: {
+    INITIATE: '/payments/initiate',
+    STATUS: (orderId: string) => `/payments/${encodeURIComponent(orderId)}/status`,
+  },
+  ACCOUNT: {
+    PROFILE: '/customers/me/profile',
+    ADDRESSES: '/customers/me/addresses',
+    ADDRESS_BY_ID: (id: string) => `/customers/me/addresses/${encodeURIComponent(id)}`,
+    CONSENTS: '/customers/me/consents',
+    DATA_EXPORT: '/customers/me/data-export',
+    DELETE_ACCOUNT: '/customers/me/delete-account',
+    NOTIFICATIONS: '/notifications',
+    NOTIFICATION_READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    NOTIFICATIONS_READ_ALL: '/notifications/read-all',
+    NOTIFICATION_PREFERENCES: '/notifications/preferences',
+    UNSUBSCRIBE: '/notifications/unsubscribe',
+  },
+  AUTH: {
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
+    VERIFY_EMAIL: '/auth/verify-email',
+    CHANGE_PASSWORD: '/auth/change-password',
+    LOGIN_HISTORY: '/auth/login-history',
+  },
+} as const;

@@ -1,0 +1,67 @@
+import { getServerEnv } from '@/config/env';
+import { ApiClientError, type ApiErrorResponse, type ApiSuccessResponse } from './api-error';
+
+export interface ServerFetchOptions {
+  revalidate?: number | false;
+  tags?: string[];
+  cache?: RequestCache;
+  headers?: Record<string, string>;
+  searchParams?: Record<string, string | number | boolean | undefined | null>;
+}
+
+/**
+ * Server-side fetch helper for Next.js RSC / ISR / SSR pages.
+ * Calls `diano-server` directly over private/server network with Next.js cache tags & revalidate.
+ */
+export async function serverFetch<T>(
+  path: string,
+  options: ServerFetchOptions = {}
+): Promise<ApiSuccessResponse<T>> {
+  const { API_BASE_URL } = getServerEnv();
+  const base = API_BASE_URL.replace(/\/$/, '');
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+
+  const url = new URL(`${base}/api/v1${normalizedPath}`);
+  if (options.searchParams) {
+    for (const [key, val] of Object.entries(options.searchParams)) {
+      if (val !== undefined && val !== null && val !== '') {
+        url.searchParams.set(key, String(val));
+      }
+    }
+  }
+
+  const nextOptions: NextFetchRequestConfig | undefined =
+    options.revalidate !== undefined || options.tags
+      ? {
+          ...(options.revalidate !== undefined ? { revalidate: options.revalidate } : {}),
+          ...(options.tags ? { tags: options.tags } : {}),
+        }
+      : undefined;
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      ...options.headers,
+    },
+    ...(options.cache ? { cache: options.cache } : {}),
+    ...(nextOptions ? { next: nextOptions } : {}),
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | ApiSuccessResponse<T>
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok || !payload || !payload.success) {
+    const errPayload = payload as ApiErrorResponse | null;
+    throw new ApiClientError({
+      message: errPayload?.message || `Server API request failed (${response.status})`,
+      statusCode: response.status,
+      errors: errPayload?.errors,
+      requestId: errPayload?.requestId,
+    });
+  }
+
+  return payload;
+}
