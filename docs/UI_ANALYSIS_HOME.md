@@ -1,0 +1,45 @@
+# DIANO Storefront (`diano-client`) — Home Page UI & Backend Mapping Analysis
+
+> **Reference Check:** `docs/references/home-reference.png` is not present in `diano-client/docs/references/` at Phase 3 start. This analysis uses the owner's structural layout description strictly as a **layout/rhythm reference only** — DIANO uses its own mint/forest editorial design system (`#DCEFE3`, `#F2FAF6`, `#15965F`, `#146B45`, `#172D26`), Hind Siliguri + Plus Jakarta Sans typography, and zero third-party logos, brand names, text, or assets.
+
+---
+
+## 1. Layout Rhythm & Block-by-Block Backend Mapping
+
+| # | Reference Block | DIANO Implementation | Real Backend Endpoint & Verified Fields (`openapi.json` / `diano-server/src`) | Status |
+|---|---|---|---|---|
+| 1 | Top Utility Bar + Header + Category Nav | Already delivered in Phase 2 (`(shop)/layout.tsx`) | `GET /public/site-config`, `GET /categories`, `GET /public/banners?placement=ANNOUNCEMENT_BAR`, `GET /public/pages` | **LIVE (Shell)** |
+| 2 | Full-Width Hero Banner | `HeroCarousel` (Embla client island, dots + arrows + swipe, autoplay disabled under `prefers-reduced-motion`, pause on hover/focus; `priority` ONLY on slide 0 for LCP; `isSafeUrl` on links; hidden if 0 banners) | `GET /api/v1/public/banners?placement=HOME_HERO` → `id`, `title`, `subtitle`, `desktopImage`, `mobileImage`, `altText`, `linkUrl`, `ctaText`, `sortOrder` | **SUPPORTED** |
+| 3 | Circular Category Icon Strip | `CategoryIconStrip` (reuses shell's `React.cache()` category tree — zero duplicate fetch; circular image if `category.image` exists, else pastel monogram circle; horizontal scroll snap on mobile + desktop arrow buttons) | `GET /api/v1/categories` → `id`, `name`, `slug`, `image`, `children` | **SUPPORTED** |
+| 4 | Flash Sale Strip | `FlashSaleStrip` (renders only when an active sale exists; client `FlashSaleCountdown` island checks `endsAt` in Asia/Dhaka-aware UTC epoch math, hides strip & calls `router.refresh()` once at zero) | `GET /api/v1/flash-sales` (`coupons.repository.ts:250-265`) → `id`, `title`, `description`, `startsAt`, `endsAt`, `isActive`, `items[]` (`variantId`, `discountPrice`, `stockLimit`, `soldCount`) | **PARTIAL (`GAP-C18`: items lack nested product name/slug/image; render promo strip + countdown + deal count without inventing product cards)** |
+| 5 | Stacked Curated Product Sections | `HomeDynamicSections` iterating `/public/sections` sorted by `displayOrder` ASC (Order 1 first; respects nested `children` subsections). Each section = independent `<SectionBoundary>` + `SectionHeader` (`View all` → `/sections/[slug]`) + `ProductCarousel` (5 desktop / 3 tablet / 2 mobile). First 2 eager; rest wrapped in `<LazyOnView>`. Empty sections (0 products) skipped. | `GET /api/v1/public/sections` (`sections.service.ts:424-475`) + `GET /api/v1/public/sections/{slug}/products?page=1&limit=10` (`sections.repository.ts:299-328`) | **SUPPORTED** |
+| 6 | Mid-Page Secondary Banners | `SecondaryBanners` rendered between curated sections (after 2nd section) if active banners exist; hidden if empty | `GET /api/v1/public/banners?placement=HOME_SECONDARY` | **SUPPORTED** |
+| 7 | Featured Products Row | `FeaturedProductsSection` rendered after curated sections if non-empty | `GET /api/v1/products/featured?limit=10` (`products.service.ts:973-984`) → `PublicProductDto[]` | **SUPPORTED** |
+| 8 | Brand Logo Strip | **OMITTED** (no fake brands) | No `/brands` endpoint in `openapi.json` | **GAP (`GAP-C14`)** |
+| 9 | Customer Testimonials | **OMITTED** (no fake quotes) | Only per-product reviews exist; no store testimonials endpoint | **GAP (`GAP-C15`)** |
+| 10 | Outlets / Store Locator List | **OMITTED** (single verified contact address stays in footer) | No `/outlets` endpoint (`GAP-C12`) | **GAP (`GAP-C12`)** |
+| 11 | App Download Strip | **OMITTED** (no fake store badges) | No mobile app URLs in `site-config` | **GAP (`GAP-C16`)** |
+| 12 | Newsletter Signup | **OMITTED** | No newsletter subscribe endpoint (`GAP-C11`) | **GAP (`GAP-C11`)** |
+
+---
+
+## 2. Mobile, Tablet, Desktop & Dark Mode Behavior
+
+- **Responsive Breakpoints:**
+  - `360px` (mobile): Hero `aspect-[16/9]` (uses `mobileImage` if present), Category strip horizontal scroll with `snap-x`, Product cards 2-up (`basis-1/2`) or carousel swipe, compact Flash Sale banner.
+  - `768px` (tablet): Hero `aspect-[21/9]`, Category strip 6–8 visible, Product cards 3-up (`basis-1/3`).
+  - `1280px` (desktop): Hero `aspect-[21/8]` (`max-w-7xl`), Category strip with prev/next arrows, Product cards 5-up (`lg:basis-1/5`) matching reference density.
+- **Dark Mode (`html.dark`):**
+  - Every card and banner uses semantic tokens (`bg-card`, `border-border`, `text-foreground`, `text-muted-foreground`).
+  - Product and banner images include a subtle `dark:ring-1 dark:ring-white/10` / dark scrim on hero text overlays so bright images do not glare in dark mode and text maintains `>= 4.5:1` WCAG AA contrast.
+- **ProductCard Action Policy (Phase 3):**
+  - Links to `/products/[slug]` (`prefetch={false}` until Phase 4).
+  - Wishlist heart slot renders a link to `/login?returnTo=/products/[slug]` for guests (auth wiring in Phase 5).
+  - Quick-add is NOT faked — renders a clean `"View details"` link to `/products/[slug]` until Cart mutation wiring in Phase 6.
+
+---
+
+## 3. Feasibility & Streaming Summary
+
+- **Feasible Now (100% Real Data):** Hero Carousel, Circular Category Strip, Flash Sale Banner + Dhaka Countdown, Dynamic Ordered Curated Sections (with nested child support), Secondary Promo Banners, Featured Products, Empty-Home fallback, SEO `generateMetadata` + JSON-LD (`Organization` + `WebSite` `SearchAction`).
+- **Deferred / Omitted by Gap:** Brands strip (`GAP-C14`), Store testimonials (`GAP-C15`), App download (`GAP-C16`), Outlets (`GAP-C12`), Newsletter (`GAP-C11`), On-demand `/api/revalidate` webhook (`GAP-C17`), Flash sale per-item product cards (`GAP-C18`).
