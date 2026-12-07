@@ -1,0 +1,83 @@
+import type { NextConfig } from 'next';
+import bundleAnalyzer from '@next/bundle-analyzer';
+
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true',
+});
+
+function getConnectSources(): string {
+  const sources = [
+    "'self'",
+    'https://res.cloudinary.com',
+    'http://localhost:*',
+    'ws://localhost:*',
+    'wss://localhost:*',
+  ];
+
+  if (process.env.NEXT_PUBLIC_SOCKET_URL) {
+    try {
+      const origin = new URL(process.env.NEXT_PUBLIC_SOCKET_URL).origin;
+      sources.push(origin);
+      sources.push(origin.replace(/^http/, 'ws'));
+    } catch {
+      // ignore invalid URL during build
+    }
+  }
+
+  return Array.from(new Set(sources)).join(' ');
+}
+
+const contentSecurityPolicy = `
+  default-src 'self';
+  script-src 'self' 'unsafe-inline' 'unsafe-eval';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob: https://res.cloudinary.com http://localhost:* http://127.0.0.1:*;
+  font-src 'self' data:;
+  connect-src ${getConnectSources()};
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self' https://sandbox.sslcommerz.com https://securepay.sslcommerz.com;
+  frame-ancestors 'none';
+`
+  .replace(/\s{2,}/g, ' ')
+  .trim();
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        pathname: '/**',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
+        pathname: '/**',
+      },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
+  },
+};
+
+export default withBundleAnalyzer(nextConfig);
