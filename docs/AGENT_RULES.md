@@ -12,3 +12,5 @@
 10. **UI Reference Rule:** If a visual reference screenshot exists (e.g., `docs/references/home-reference.png`), analyze it first, list what is feasible vs backend gap, edit ONLY the requested page, and treat it as a layout reference only (never copy third-party logos, brand names, or assets).
 11. **Commits & Push Policy:** Commit per logical part ONLY after `npm run typecheck` and `npm run lint` pass. Never `--force` push, never embed tokens in git remote URLs, never modify git credential helpers. If a push fails, retry once then stop and report the exact error.
 12. **Evidence Rule:** Every claim in a phase report MUST include `file:line`, commit hash, or real command output. "Done" without evidence is not done.
+
+13. **Loading & Streaming Architecture:** Follow [`docs/LOADING_STRATEGY.md`](./LOADING_STRATEGY.md) on every page — Server Component shell with ISR cache (`revalidate: 300`), independent `<SectionBoundary>` (`Suspense` + `ErrorBoundary` + matching zero-CLS skeleton) per section, `<LazyOnView>` / `next/dynamic` for below-the-fold heavy client subtrees, `priority` ONLY on the first LCP hero image, and `buildCloudinaryUrl()` for Cloudinary assets.

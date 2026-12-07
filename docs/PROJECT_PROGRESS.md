@@ -27,3 +27,23 @@
 - **Installed Runtime Versions (`package.json`):** `next@16.4.6`, `react@19.3.1`, `react-dom@19.3.1`, `axios@^1.22.0`, `@tanstack/react-query@^5.108.6`, `react-hook-form@^7.93.0`, `zod@^4.6.7`, `@hookform/resolvers@^7.0.12`, `@reduxjs/toolkit@^2.16.0`, `react-redux@^9.3.1`, `framer-motion@^15.0.1`, `socket.io-client@^4.8.4`, `isomorphic-dompurify@^4.10.0`, `next-themes@^0.4.6`, `lucide-react@^1.88.0`, `clsx@^2.1.1`, `tailwind-merge@^3.7.3`, `class-variance-authority@^0.7.1`, `sonner@^2.0.8`, `embla-carousel-react@^8.6.0`, `@base-ui/react@^1.9.0`, `shadcn@^4.24.1`.
 - **Installed Dev Versions (`package.json`):** `typescript@^5.9.3`, `tailwindcss@^4.3.3`, `@tailwindcss/postcss@^4.3.3`, `tw-animate-css@^1.4.0`, `eslint@^10`, `eslint-config-next@16.4.6`, `@tanstack/react-query-devtools@^5.108.6`, `openapi-typescript@^7.13.0`, `vitest@^5.1.2`, `@vitejs/plugin-react@^6.3.1`, `jsdom@^31.0.1`, `@testing-library/react@^16.3.3`, `@testing-library/jest-dom@^8.0.0`, `@testing-library/user-event@^14.6.14`, `@playwright/test@^1.65.2`, `@axe-core/playwright@^4.14.1`, `@next/bundle-analyzer@^16.4.6`, `prettier@^3.10.2`, `prettier-plugin-tailwindcss@^0.8.1`, `cross-env@^10.1.0`.
 - **Skipped / Notes:** `date-fns` intentionally omitted (`DateText` uses built-in `Intl.DateTimeFormat` with `Asia/Dhaka`); `shadcn` v4 registry omitted legacy `form` component (uses React Hook Form + Zod + `label`/`input` directly).
+
+
+---
+
+## Phase 2 — Design System + Shell (Completed)
+
+- **Scope:** Housekeeping + proxy/cookie hardening, loading & streaming architecture, extended DIANO mint/forest light+dark design system, dev-only `/_design` showcase, real-data Storefront Shell (`AnnouncementBar`, `StoreHeader`, recursive `CategoryMegaMenu`, `MobileCategoryDrawer`, `StoreFooter`, `MobileBottomNav`, placeholder routes), unit tests, and Playwright E2E + `@axe-core/playwright` accessibility checks.
+- **Key Commits (`main`):**
+  - `ce9a300` — `chore: housekeeping, gitignore AGENTS.md, remove default favicon`
+  - `968a6b3` — `test(proxy): allowlist, origin check, header forwarding tests + cookie scope fix`
+  - `5dc827a` — `feat(loading): SectionBoundary, LazyOnView, skeletons, loading strategy docs`
+  - `f974469` — `feat(theme): extended mint tokens light/dark, typography`
+  - `b66d970` — `feat(ui): ProductCard, PriceText, Rating, Breadcrumbs, Pagination, QuantityStepper, ImageGallery, ProductCarousel, SectionHeader, ThemeToggle`
+  - `e84c2e9` — `feat(shell): announcement bar, header, mega-menu, mobile drawer, footer, bottom nav`
+  - `4525d1a` — `test: shell unit and e2e tests with axe`
+- **Verification Highlights:**
+  - `npm run typecheck`: 0 errors
+  - `npm run lint`: 0 errors, 0 warnings
+  - `npm test`: 9 test files, 32 tests passed (including proxy, components, loading primitives, and shell layout)
+  - `npm run test:e2e`: 4/4 Playwright tests passed across 360px, 768px, 1280px viewports with 0 serious/critical `@axe-core/playwright` violations and 0 console errors.

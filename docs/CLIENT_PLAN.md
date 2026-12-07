@@ -430,3 +430,15 @@ Detailed in [`BACKEND_GAPS.md`](./BACKEND_GAPS.md). Top gaps affecting `diano-cl
   - Fonts loaded via `next/font/google`: **Hind Siliguri** (`subsets: ['bengali', 'latin']`) for body text (crisp Bangla + Latin legibility, lightweight) + **Plus Jakarta Sans** (`subsets: ['latin']`) for modern editorial display headings.
 - **Generated OpenAPI Types (`src/lib/api/generated/schema.d.ts`):** Committed to git (matching `diano-admin`'s `src/lib/api/schema.d.ts` convention so CI/Vercel builds work without requiring a sibling `diano-server` checkout).
 - **UI Reference Policy (`docs/references/`):** If `docs/references/home-reference.png` is provided, it is strictly a **layout/spacing reference only** — never copy third-party logos, brand names, or copyrighted assets.
+
+
+---
+
+## 19. Phase 2 Cookie Scope & SSR Fetch Audit (Appended)
+
+### Set-Cookie Scope Audit (`diano-server` vs `/api/proxy`)
+- **`diano_refresh_token`** (`../diano-server/src/modules/auth/auth.controller.ts:20,45-54`): set by backend with `httpOnly: true`, `secure: isProd`, `sameSite: isProd ? 'none' : 'lax'`, `path: '/api/v1/auth'`, `maxAge: 7d`. Verified NOT relayed by `src/app/api/proxy/[...path]/route.ts`; auth token/refresh cookie exchange is strictly reserved for `/api/auth/[...action]` (Phase 5).
+- **`diano_cart_token`** (`../diano-server/src/modules/cart/cart.controller.ts:11,24-29`, 30d) and **`diano_checkout_secret`** (`../diano-server/src/modules/checkout/checkout.controller.ts:13,35-40`, 2h): relayed by `src/app/api/proxy/[...path]/route.ts:173-193` with `httpOnly: true`, `secure: isProd`, `sameSite: 'lax'`, and **`path: '/api/proxy'`** (narrowed from `'/'` in Commit `968a6b3` so guest cookies are scoped strictly to `/api/proxy/*` and never leaked to non-API paths).
+- **Proxy Hardening (`src/app/api/proxy/[...path]/route.ts`):** Added decoded path-segment traversal blocking (`..`, `%2e%2e`, backslashes) and nested `/admin` + `/internal` segment rejection, verified by 4 unit tests in `tests/unit/api/proxy-route.test.ts`.
+- **SSR Direct Fetch (`src/lib/api/server-client.ts:20-24,69-85`):** Confirmed all RSC/ISR reads (`getCached<T>()`) call `${API_BASE_URL}/api/v1/*` directly (bypassing `/api/proxy`) with Next.js `next: { revalidate, tags }`.
+- **Logo Fallback Safety (`src/components/layout/store-header.tsx`):** `StoreHeader` only renders `<Image>` for verified `https://res.cloudinary.com/...` URLs (matching `next.config.ts` `images.remotePatterns`) and falls back gracefully to the `DIANO` monogram wordmark if `site-config.logo` is a relative backend upload path (e.g., `/uploads/settings/...`) or fails to load.
