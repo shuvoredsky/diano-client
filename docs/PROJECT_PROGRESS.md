@@ -53,9 +53,9 @@
 - **Routes:** `○ /`, `○ /_not-found`, `○ /track-order`, `ƒ /api/health`, `ƒ /api/proxy/[...path]`, `ƒ /pages/[slug]`, `ƒ /search`. (Note: Next.js 16 Turbopack `next build` omits the legacy webpack per-route First Load JS column; chunk totals + per-route diff are tracked from `.next/static/chunks`.)
 
 ### Re-Enable `prefetch` Checklist (Once Routes Are Built)
-- [ ] `/products/[slug]` (Phase 4)
-- [ ] `/categories/[...slug]` (Phase 4)
-- [ ] `/sections/[slug]` (Phase 4)
+- [x] `/products/[slug]` (Phase 4 — re-enabled in `ProductCard`, `HomeProductRow`, `ListingView`, `RelatedProductsSection`)
+- [x] `/categories/[...slug]` (Phase 4 — re-enabled in `CategoryMegaMenu`, `MobileCategoryDrawer`, `CategoryIconStrip`)
+- [x] `/sections/[slug]` (Phase 4 — re-enabled in `SectionHeader`)
 - [ ] `/login` & `/register` (Phase 5)
 - [ ] `/account` & `/wishlist` (Phase 5)
 - [ ] `/cart` (Phase 6)
@@ -94,3 +94,29 @@
 | `/pages/[slug]` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
 | `/search` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
 | `/track-order` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
+
+
+---
+
+## Phase 4 — Catalog & Product Detail (Completed)
+
+- **Part 0 Fixes (`0e8c975`):**
+  - Per-route gzip bundle report script (`scripts/bundle-report.mjs`, `npm run bundle:report`).
+  - Mock API contract guard (`tests/e2e/mock-api/contract.test.ts` validating all 15 mock endpoints against Zod schemas derived from `openapi.json`/backend DTOs).
+  - Production E2E smoke project (`chromium-prod-smoke` in `playwright.config.ts` running `next build && next start` on port `3006` without `DISABLE_SERVER_FETCH_CACHE`).
+  - Cache-flag production safety test (`tests/unit/api/server-client.test.ts`).
+  - Safe JSON-LD serializer (`src/lib/seo/json-ld.ts` escaping `<`, `&`, U+2028, U+2029 + unit test).
+  - WCAG AA contrast fix (`--primary: #146b45` light mode -> 6.4:1 contrast with white).
+- **Catalog & PDP Features Delivered (`54356c4`..`7a48e94`):**
+  - `docs/UI_ANALYSIS_CATALOG.md` + `GAP-C19`..`GAP-C22`.
+  - Pure BigInt Decimal helpers (`src/lib/format/decimal.ts`), shared product mapper (`src/lib/mappers/product-card-mapper.ts`), canonical URL params Zod schema (`src/features/catalog/schemas/listing-params.ts`), arbitrary-depth category path resolver (`src/features/catalog/api/category-resolver.ts`), and variant selection utils (`src/features/catalog/api/variant-utils.ts`).
+  - Pages: `/categories/[...slug]` (any depth, `CATEGORY_TOP` banner, subcategory pills, `ListingView` with desktop sidebar + mobile `Sheet` filter drawer, active chips, sort, pagination), `/search` (SSR `q` search, `noindex`, Browse Categories empty state), `/sections/[slug]` (paginated section products), `/products/[slug]` (`generateStaticParams` top 20 fail-soft, `ImageGallery`, `ProductPurchasePanel` with variant switch/SKU/price/stock/disabled Phase 4 CTA/guest wishlist link, `sanitizeHtml` description, real `specifications`, SSR paginated reviews, lazy `RelatedProductsSection`).
+  - SEO: `generateMetadata` + `Product` & `BreadcrumbList` JSON-LD via `serializeJsonLd()`.
+- **Phase 4 Bundle Report vs Part 0 Baseline (`npm run bundle:report`):**
+  - Shared root JS: `167.0 KB gzip` (unchanged)
+  - `/` `300.9 KB` (`+5.0 KB`), `/products/[slug]` `291.4 KB` (`+6.2 KB` over shell), `/categories/[...slug]` `317.8 KB`, `/search` `317.8 KB`, `/sections/[slug]` `316.8 KB`, `/pages/[slug]` & `/track-order` `285.2 KB`.
+  - Note: All routes are `> 170 KB` primarily due to Next.js 16 + React 19 shared root (`167.0 KB gzip`) + global root providers (`MotionProvider`, `StoreProvider`, `QueryProvider`, `Sonner`, `+118 KB gzip`); catalog route delta itself is small (`+6.2 KB` on PDP, `+32.6 KB` on filtered listings). Global provider lazy-loading / splitting is tracked for Phase 7 Polish.
+- **Verification:**
+  - `npm run typecheck`: 0 errors | `npm run lint`: 0 errors, 0 warnings
+  - `npm test`: **18 test files, 58 tests passed**
+  - `npm run test:e2e`: **15/15 Playwright tests passed** (14 `chromium-dev` + 1 `chromium-prod-smoke`; 0 console errors, 0 overflow, 0 serious/critical axe violations in light & dark modes).

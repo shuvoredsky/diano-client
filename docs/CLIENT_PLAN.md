@@ -457,3 +457,14 @@ Detailed in [`BACKEND_GAPS.md`](./BACKEND_GAPS.md). Top gaps affecting `diano-cl
   - `/products/featured?limit=10`: `revalidate: 120`, tag `products`.
 - **On-Demand `/api/revalidate` Skipped (`GAP-C17`):** `diano-server` does not currently emit revalidation webhooks; `/api/revalidate` will be added in Phase 8 once backend webhook dispatch is defined.
 - **Deterministic E2E Architecture:** `playwright.config.ts` runs `tests/e2e/mock-api/server.mjs` (port `4010`) alongside `next dev` (port `3005`, `API_BASE_URL=http://127.0.0.1:4010`, `DISABLE_SERVER_FETCH_CACHE=1`) so E2E never depends on live `diano-server` or Neon.
+
+
+---
+
+## 21. Phase 4 Catalog Architecture & SEO Policy (Appended)
+
+- **Shared Mapper & Zero Float Math:** Moved product card mapping to `src/lib/mappers/product-card-mapper.ts` (shared by `features/home` and `features/catalog` with zero feature-to-feature imports) and replaced all price arithmetic with pure BigInt string helpers in `src/lib/format/decimal.ts` (`0` `parseFloat`/`Number(` calls on price fields in `src/`).
+- **SEO & Indexing Rules (`src/features/catalog/api/catalog-seo.ts`):**
+  - `/search`: `noindex, follow`.
+  - `/categories/[...slug]` & `/sections/[slug]`: indexable on canonical page 1 without filters; `noindex, follow` on filtered views or `page > 1`.
+  - `/products/[slug]`: `generateStaticParams` (top 20 fail-soft), `dynamicParams = true`, `revalidate = 120`, `Product` + `BreadcrumbList` JSON-LD serialized via `src/lib/seo/json-ld.ts`.

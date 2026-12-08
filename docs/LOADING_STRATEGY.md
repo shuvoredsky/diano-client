@@ -52,3 +52,14 @@ Every data-driven page section is an independent async Server Component wrapped 
   - Phase 3 Home: `17 chunks`, `943.0 KB` total raw static JS (`+49.3 KB` across 4 client islands: `HeroCarousel`, `CategoryIconStrip`, `FlashSaleCountdown`, and `next/dynamic`-loaded `ProductCarousel`).
 - **LCP Optimization:** Slide 0 of `HeroCarousel` is the sole image with `priority` and `fetchPriority="high"` (`sizes="(max-width: 768px) 100vw, 1280px"`). All subsequent slides, secondary banners, and product cards are lazy-loaded.
 - **Streaming & Below-the-Fold Isolation:** Hero, Category Strip, Flash Sale, and first 2 Dynamic Sections stream eagerly inside independent `<SectionBoundary>` wrappers; Sections 3+, Secondary Banners, and Featured Products mount lazily via `<LazyOnView rootMargin="300px">`.
+
+
+## 9. Phase 4 Catalog Bundle & Streaming Notes (Appended)
+- **Measured Per-Route Initial JS Gzip (`npm run bundle:report`):**
+  - Shared root JS: `167.0 KB gzip` (`542.8 KB raw`).
+  - Shell routes (`/track-order`, `/pages/[slug]`): `285.2 KB gzip` (root + global providers: Framer Motion, Redux Toolkit, TanStack Query, Sonner).
+  - `/` (Home): `300.9 KB gzip` (`+5.0 KB` vs Phase 3 baseline `295.9 KB`).
+  - `/products/[slug]`: `291.4 KB gzip` (`+6.2 KB` over shell — reviews SSR with 0 client JS, related products lazy-mounted via `LazyOnView`).
+  - `/categories/[...slug]`, `/search`: `317.8 KB gzip` (`+32.6 KB` over shell for URL-driven `ListingControls` + mobile `Sheet` + `zod` param helpers).
+  - `/sections/[slug]`: `316.8 KB gzip`.
+- **Action Plan for `> 170 KB` Budget (Phase 7 Polish):** Because Next.js 16 + React 19 shared root alone is `167.0 KB gzip`, keeping route-specific JS deltas tiny (`< 35 KB`) is the primary lever; in Phase 7 we will audit dynamic-importing `MotionProvider`/devtools and omitting `ListingControls` from `/sections/[slug]`'s client graph when `showFilters={false}`.
