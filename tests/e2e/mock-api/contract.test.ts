@@ -219,6 +219,54 @@ describe('Mock API Contract Guard (OpenAPI / Backend DTO Parity)', () => {
         path: '/api/v1/products/featured',
         schema: apiEnvelope(z.array(featuredProductSchema).min(1)),
       },
+      {
+        path: '/api/v1/products?page=1&limit=12',
+        schema: z.object({
+          success: z.literal(true),
+          data: z.array(featuredProductSchema).min(1),
+          meta: z.object({
+            page: z.number().int().positive(),
+            limit: z.number().int().positive(),
+            total: z.number().int().nonnegative(),
+            totalPages: z.number().int().positive(),
+          }),
+        }),
+      },
+      {
+        path: '/api/v1/products/emerald-cotton-panjabi',
+        schema: apiEnvelope(featuredProductSchema),
+      },
+      {
+        path: '/api/v1/products/emerald-cotton-panjabi/related',
+        schema: apiEnvelope(z.array(featuredProductSchema).min(1)),
+      },
+      {
+        path: '/api/v1/products/emerald-cotton-panjabi/reviews?page=1&limit=5',
+        schema: apiEnvelope(
+          z.object({
+            summary: z.object({
+              averageRating: z.number(),
+              totalReviews: z.number().int().nonnegative(),
+            }),
+            items: z.array(
+              z.object({
+                id: z.string().min(1),
+                rating: z.number().int().min(1).max(5),
+                comment: z.string().min(1),
+                user: z.object({ id: z.string().min(1), name: z.string().min(1) }),
+              })
+            ),
+            meta: z.object({
+              page: z.number().int().positive(),
+              totalPages: z.number().int().positive(),
+            }),
+          })
+        ),
+      },
+      {
+        path: '/api/v1/public/banners?placement=CATEGORY_TOP',
+        schema: apiEnvelope(z.array(bannerSchema).min(1)),
+      },
     ];
 
     for (const check of checks) {

@@ -125,6 +125,20 @@ const BANNERS = {
       sortOrder: 0,
     },
   ],
+  CATEGORY_TOP: [
+    {
+      id: 'cat-top-1',
+      placement: 'CATEGORY_TOP',
+      title: 'Handcrafted Menswear',
+      subtitle: 'Breathable Bangladeshi cotton & silk',
+      desktopImage: 'http://127.0.0.1:4010/mock-assets/cat-top.png',
+      altText: 'Handcrafted Menswear',
+      linkUrl: '/categories/men',
+      ctaText: 'Explore Men',
+      isActive: true,
+      sortOrder: 0,
+    },
+  ],
 };
 
 // Intentionally shuffled displayOrder to prove client-side displayOrder ASC sorting!
@@ -267,6 +281,105 @@ const FEATURED_PRODUCTS = [
   },
 ];
 
+// Deterministic catalog dataset (~26 products across depth-3 categories)
+const CATALOG_PRODUCTS = [
+  {
+    id: 'prod-1',
+    name: 'Emerald Cotton Panjabi',
+    slug: 'emerald-cotton-panjabi',
+    description: '<p>Handcrafted 100% combed Bangladeshi cotton Panjabi with subtle tonal embroidery.</p><ul><li>Breathable weave</li><li>Tailored slim-comfort fit</li></ul>',
+    shortDescription: 'Signature festive cotton Panjabi in deep emerald.',
+    categoryId: 'cat-cotton',
+    category: { id: 'cat-cotton', name: 'Cotton Panjabi', slug: 'cotton-panjabi' },
+    freeShipping: true,
+    specialOffer: true,
+    inventoryType: 'READY_STOCK',
+    isFeatured: true,
+    specifications: { fabric: '100% Cotton', fit: 'Regular', origin: 'Dhaka, Bangladesh' },
+    pricing: { mrp: '2200.00', sellingPrice: '1850.00', discountType: 'FIXED', discountValue: '350.00', discountAmount: '350.00' },
+    variants: [
+      { id: 'v-em-m', name: 'Emerald / M', sku: 'PNJ-EM-M', barcode: null, price: '1850.00', compareAtPrice: '2200.00', attributes: { Size: 'M' }, isActive: true },
+      { id: 'v-em-l', name: 'Emerald / L', sku: 'PNJ-EM-L', barcode: null, price: '1950.00', compareAtPrice: '2200.00', attributes: { Size: 'L' }, isActive: true },
+      { id: 'v-em-xl', name: 'Emerald / XL', sku: 'PNJ-EM-XL', barcode: null, price: '2050.00', compareAtPrice: null, attributes: { Size: 'XL' }, isActive: false },
+    ],
+    images: [
+      { id: 'img-em-1', slot: 'THUMBNAIL', url: 'http://127.0.0.1:4010/mock-assets/p1.png', altText: 'Emerald Cotton Panjabi front', isPrimary: true, sortOrder: 0, variantId: null },
+      { id: 'img-em-2', slot: 'BACKVIEW', url: 'http://127.0.0.1:4010/mock-assets/p2.png', altText: 'Emerald Cotton Panjabi detail', isPrimary: false, sortOrder: 1, variantId: null },
+    ],
+    tags: ['eid', 'cotton'],
+  },
+  ...Array.from({ length: 25 }, (_, i) => {
+    const idx = i + 2;
+    const price = 1100 + idx * 100;
+    const mrp = price + 300;
+    const isCotton = idx % 2 === 0;
+    return {
+      id: `prod-cat-${idx}`,
+      name: isCotton ? `Dhaka Cotton Panjabi #${idx}` : `Mint Linen Kurta #${idx}`,
+      slug: isCotton ? `dhaka-cotton-panjabi-${idx}` : `mint-linen-kurta-${idx}`,
+      description: `<p>Curated DIANO apparel piece #${idx} crafted for comfort.</p>`,
+      shortDescription: `Lightweight everyday staple #${idx}.`,
+      categoryId: isCotton ? 'cat-cotton' : 'cat-panjabi',
+      category: isCotton
+        ? { id: 'cat-cotton', name: 'Cotton Panjabi', slug: 'cotton-panjabi' }
+        : { id: 'cat-panjabi', name: 'Panjabi', slug: 'panjabi' },
+      freeShipping: idx % 3 === 0,
+      specialOffer: idx % 2 === 0,
+      inventoryType: 'READY_STOCK',
+      isFeatured: idx <= 6,
+      specifications: { fabric: isCotton ? 'Cotton' : 'Linen', fit: 'Regular' },
+      pricing: {
+        mrp: `${mrp}.00`,
+        sellingPrice: `${price}.00`,
+        discountType: 'FIXED',
+        discountValue: '300.00',
+        discountAmount: '300.00',
+      },
+      variants: [
+        {
+          id: `v-cat-${idx}-m`,
+          name: 'M',
+          sku: `DNO-${idx}-M`,
+          barcode: null,
+          price: `${price}.00`,
+          compareAtPrice: `${mrp}.00`,
+          attributes: { Size: 'M' },
+          isActive: true,
+        },
+      ],
+      images: [
+        {
+          id: `img-cat-${idx}`,
+          slot: 'THUMBNAIL',
+          url: 'http://127.0.0.1:4010/mock-assets/p3.png',
+          altText: `DIANO piece #${idx}`,
+          isPrimary: true,
+          sortOrder: 0,
+          variantId: null,
+        },
+      ],
+      tags: ['catalog'],
+    };
+  }),
+];
+
+const MOCK_REVIEWS = Array.from({ length: 7 }, (_, i) => ({
+  id: `rev-${i + 1}`,
+  rating: i % 2 === 0 ? 5 : 4,
+  title: `Great fabric quality #${i + 1}`,
+  comment: `Very comfortable fit and neat stitching on review #${i + 1}.`,
+  isVerifiedPurchase: true,
+  createdAt: new Date(Date.UTC(2026, 11, 1 + i)).toISOString(),
+  user: { id: `u-${i + 1}`, name: `Customer ${i + 1}`, avatarUrl: null },
+  images: [],
+}));
+
+const CATEGORY_DESCENDANTS = {
+  'cat-men': ['cat-men', 'cat-panjabi', 'cat-cotton'],
+  'cat-panjabi': ['cat-panjabi', 'cat-cotton'],
+  'cat-cotton': ['cat-cotton'],
+};
+
 function getFlashSales() {
   if (scenario.mode === 'empty') return [];
   const now = Date.now();
@@ -370,6 +483,108 @@ const server = http.createServer(async (req, res) => {
       success: true,
       data: scenario.mode === 'empty' ? [] : FEATURED_PRODUCTS,
     });
+  }
+
+  if (p === '/api/v1/products') {
+    let list = scenario.mode === 'empty' ? [] : [...CATALOG_PRODUCTS];
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+    const categoryId = url.searchParams.get('categoryId');
+    const minPrice = url.searchParams.get('minPrice');
+    const maxPrice = url.searchParams.get('maxPrice');
+    const isFeatured = url.searchParams.get('isFeatured');
+    const sortBy = url.searchParams.get('sortBy') ?? 'newest';
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') ?? 12)));
+
+    if (categoryId) {
+      const allowed = new Set(CATEGORY_DESCENDANTS[categoryId] ?? [categoryId]);
+      list = list.filter((item) => allowed.has(item.categoryId));
+    }
+    if (q) {
+      list = list.filter(
+        (item) =>
+          item.name.toLowerCase().includes(q) ||
+          item.shortDescription.toLowerCase().includes(q)
+      );
+    }
+    if (isFeatured === 'true') {
+      list = list.filter((item) => item.isFeatured);
+    }
+    if (minPrice) {
+      const minNum = Number(minPrice);
+      list = list.filter((item) => Number(item.pricing.sellingPrice) >= minNum);
+    }
+    if (maxPrice) {
+      const maxNum = Number(maxPrice);
+      list = list.filter((item) => Number(item.pricing.sellingPrice) <= maxNum);
+    }
+
+    if (sortBy === 'price_asc') {
+      list.sort((a, b) => Number(a.pricing.sellingPrice) - Number(b.pricing.sellingPrice));
+    } else if (sortBy === 'price_desc') {
+      list.sort((a, b) => Number(b.pricing.sellingPrice) - Number(a.pricing.sellingPrice));
+    } else if (sortBy === 'name_asc') {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === 'name_desc') {
+      list.sort((a, b) => b.name.localeCompare(a.name));
+    }
+
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paged = list.slice(start, start + limit);
+
+    return sendJson(res, 200, {
+      success: true,
+      data: paged,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  }
+
+  if (p.startsWith('/api/v1/products/') && p.endsWith('/related')) {
+    const slug = decodeURIComponent(p.slice('/api/v1/products/'.length, -'/related'.length));
+    const related = CATALOG_PRODUCTS.filter((item) => item.slug !== slug).slice(0, 4);
+    return sendJson(res, 200, { success: true, data: related });
+  }
+
+  if (p.startsWith('/api/v1/products/') && p.endsWith('/reviews')) {
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
+    const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit') ?? 5)));
+    const start = (page - 1) * limit;
+    const items = MOCK_REVIEWS.slice(start, start + limit);
+    return sendJson(res, 200, {
+      success: true,
+      data: {
+        summary: {
+          averageRating: 4.6,
+          totalReviews: MOCK_REVIEWS.length,
+          distribution: { 1: 0, 2: 0, 3: 0, 4: 3, 5: 4 },
+        },
+        items,
+        meta: {
+          page,
+          limit,
+          total: MOCK_REVIEWS.length,
+          totalPages: Math.ceil(MOCK_REVIEWS.length / limit),
+        },
+      },
+    });
+  }
+
+  if (p.startsWith('/api/v1/products/')) {
+    const slug = decodeURIComponent(p.slice('/api/v1/products/'.length));
+    const found = CATALOG_PRODUCTS.find((item) => item.slug === slug);
+    if (!found) {
+      return sendJson(res, 404, { success: false, message: 'Product not found' });
+    }
+    return sendJson(res, 200, { success: true, data: found });
   }
 
   return sendJson(res, 404, { success: false, message: `Unmocked endpoint: ${p}` });
