@@ -1,0 +1,70 @@
+# DIANO Storefront (`diano-client`) — Catalog & Product Detail Backend Fact-Finding & UI Plan
+
+> **Evidence Scope:** Every endpoint, query parameter, response field, and limitation below is traced directly to `../diano-server/openapi.json` and `../diano-server/src/modules/{products,categories,reviews,sections}/*`. No fields or filters are invented.
+
+---
+
+## 1. Verified Backend Endpoints & Shapes
+
+### 1.1 Categories (`GET /api/v1/categories`, `GET /api/v1/categories/{slug}`)
+- **Source:** `../diano-server/src/modules/categories/categories.service.ts:354-425`
+- **Tree (`GET /api/v1/categories`):** Returns active `CategoryTreeItem[]` with recursive `children`, `depth`, `id`, `name`, `slug`, `description`, `image`, `parentId`, `productCount` (`_count.products`), `isActive`.
+- **Detail (`GET /api/v1/categories/{slug}`):** Returns active category with `ancestors` breadcrumbs and active direct `children`. Returns `404` if inactive or if any ancestor is inactive.
+- **Path Resolution:** `/categories/[...slug]` walks the cached category tree (`getCachedCategories()`) segment-by-segment; any unknown or broken segment path calls `notFound()`.
+
+### 1.2 Product Listing & Search (`GET /api/v1/products`)
+- **Source:** `../diano-server/src/modules/products/products.validation.ts:186-226`, `products.service.ts:896-925`, `products.repository.ts:76-179`
+- **Descendant Category Expansion:** **YES — natively supported!** `products.service.ts:902-907` calls `categoriesRepo.getDescendantIds(effectiveCategory)` and queries `categoryId: { in: [effectiveCategory, ...descendants] }`. Client resolves URL slug → `categoryId` via the cached tree (`GAP-C7` workaround) and passes a single `categoryId`.
+- **Real Implemented Query Params:**
+  - `page` (int `>= 1`, default `1`), `limit` (int `1..100`, default `20`; UI uses `limit=12` or `limit=20`).
+  - `q` (search string, max `100` chars; matches `name`, `description`, `shortDescription` case-insensitively).
+  - `categoryId` / `subcategoryId` (auto-expands descendants).
+  - `minPrice` (`>= 0`), `maxPrice` (`>= 0`) — filters products having at least one active variant in price range (`products.repository.ts:120-131`).
+  - `isFeatured` (`'true' | 'false'`).
+  - `sortBy`: `'newest' | 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc' | 'popular'` (default `'newest'`). Caveat: `price_asc`/`price_desc` sorts the current page's items in memory (`GAP-C22`).
+- **Response Envelope:** `{ success: true, data: PublicProductDto[], meta: { page, limit, total, totalPages, hasNextPage, hasPrevPage } }`.
+- **Parsed in Validation but NOT Implemented in Repository (Omitted from UI):**
+  - `inStock` (`products.validation.ts:200` → ignored in `products.repository.ts:84-132`) → **`GAP-C19`** (do NOT ship a fake "In Stock Only" checkbox).
+  - `attributes` (`products.validation.ts:195` → ignored in `products.repository.ts:84-132`) → **`GAP-C20`** (do NOT ship fake Size/Color sidebar filters).
+
+### 1.3 Product Detail (`GET /api/v1/products/{slug}`)
+- **Source:** `../diano-server/src/modules/products/products.types.ts:96-149`, `products.service.ts:930-955`
+- **Fields:** `id`, `name`, `slug`, `description` (HTML or plain text — always sanitized via `sanitizeHtml()`), `shortDescription`, `category` (`id`, `name`, `slug`), `freeShipping`, `specialOffer`, `inventoryType` (`READY_STOCK | PRE_ORDER | MADE_TO_ORDER`), `specifications` (`Record<string, unknown>`), `pricing` (`mrp`, `sellingPrice`, `discountType`, `discountValue`, `discountAmount`), `metaTitle`, `metaDescription`, `variants[]` (`id`, `name`, `sku`, `barcode`, `price`, `compareAtPrice`, `attributes`, `isActive`), `images[]` (`id`, `slot`, `url`, `altText`, `isPrimary`, `sortOrder`, `variantId`), `tags[]`.
+- **Variant Stock Caveat (`GAP-C21`):** `PublicVariantDto` exposes `isActive: boolean` (and optional `stock` if present in future) but does **not** expose numeric stock counts or low-stock thresholds. UI derives availability from `variant.isActive` (and optional `stock > 0` if present), without faking low-stock badges.
+
+### 1.4 Related Products, Reviews & Sections
+- **`GET /api/v1/products/{slug}/related`:** Returns `PublicProductDto[]` (`products.service.ts:960-968`).
+- **`GET /api/v1/products/{slug}/reviews?page=&limit=&rating=`:** Returns `{ summary: { averageRating, totalReviews, distribution: { 1..5 } }, items: ReviewDto[], meta: { page, limit, total, totalPages } }` (`reviews.types.ts:36-57`, `reviews.controller.ts:62-92`).
+- **`GET /api/v1/public/sections/{slug}/products?page=&limit=`:** Returns `{ section, items, total, page, limit }` (`sections.service.ts:477-507`); `404` if missing/inactive/outside schedule window.
+
+---
+
+## 2. Canonical URL Parameter Contract (`src/features/catalog/schemas/listing-params.ts`)
+
+Only real backend params are accepted; invalid or out-of-range values fall back to defaults and defaults are omitted when building canonical URLs (stable param order: `q`, `minPrice`, `maxPrice`, `featured`, `sort`, `page`):
+
+| URL Param | Backend Param | Validation | Default (Omitted) |
+|---|---|---|---|
+| `q` | `q` | trimmed string, `1..100` chars (search page) | `undefined` |
+| `minPrice` | `minPrice` | non-negative Decimal string (`^\d+(\.\d{1,2})?$`) | `undefined` |
+| `maxPrice` | `maxPrice` | non-negative Decimal string (`>= minPrice` if both set) | `undefined` |
+| `featured` | `isFeatured` | `'true'` | `undefined` |
+| `sort` | `sortBy` | `'newest' \| 'price_asc' \| 'price_desc' \| 'name_asc' \| 'name_desc' \| 'popular'` | `'newest'` |
+| `page` | `page` | integer `>= 1` | `1` |
+
+---
+
+## 3. Page-by-Page Layout, Mobile-First & Dark Mode Plan
+
+1. **`/categories/[...slug]` (`revalidate = 60`):**
+   - Breadcrumbs from tree path → Category title + description → optional `CATEGORY_TOP` banner (`GET /public/banners?placement=CATEGORY_TOP`) → Subcategory pill strip (direct `children`) → Shared `ListingView` (desktop filter sidebar + mobile `Sheet` filter drawer with Apply/Clear, active filter chips, sort dropdown, 2/3/4-col product grid, URL-based pagination).
+2. **`/search` (`dynamic`, `robots: noindex`):**
+   - Validated `?q=` query (never reflected unescaped) → empty query shows friendly search prompt + top category links → non-empty query renders shared `ListingView` with `q` filter and Clear Filters / Browse Categories empty state.
+3. **`/sections/[slug]` (`revalidate = 120`):**
+   - Breadcrumbs → Section header (`name`, `description`) → Paginated product grid from `/public/sections/{slug}/products` → `404` (`notFound()`) if missing/inactive.
+4. **`/products/[slug]` (`revalidate = 120`, `generateStaticParams` top 20 fail-soft, `dynamicParams = true`):**
+   - Breadcrumbs from product category → 2-column layout (left: `ImageGallery` with priority first image + zoom; right: title, SKU, Decimal price block + discount %, stock badge, interactive `VariantSelector` client island, `QuantityStepper`, disabled `"Add to cart (Available soon)"` button + guest Wishlist link to `/login?returnTo=...`) → Sanitized description (`SafeHtml`) + real `specifications` table → Reviews summary + paginated read-only reviews list → Lazy-mounted (`LazyOnView`) Related Products carousel.
+5. **SEO & Robots Rule:**
+   - `/search`: `robots: { index: false, follow: true }`.
+   - `/categories/[...slug]` and `/sections/[slug]`: indexable on canonical page 1 with no filters; `noindex, follow` when filtered (`minPrice`/`maxPrice`/`featured`/`sort !== 'newest'`) or `page > 1`.
+   - JSON-LD via `serializeJsonLd()` (`src/lib/seo/json-ld.ts`): `BreadcrumbList` on category/section/product pages; `Product` (`name`, `image`, `sku`, `offers` BDT + `availability`, `aggregateRating` only when `totalReviews > 0`) on product pages.
