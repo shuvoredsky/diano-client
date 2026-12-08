@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { discountPercent } from '@/lib/format/decimal';
 import { MoneyText, type MoneyTextProps } from './money-text';
 
 export interface PriceTextProps {
@@ -13,16 +14,7 @@ export function computeDiscountPercent(
   price: string | number,
   compareAtPrice?: string | number | null
 ): number | null {
-  if (compareAtPrice === null || compareAtPrice === undefined || compareAtPrice === '') {
-    return null;
-  }
-  const current = Number(price);
-  const original = Number(compareAtPrice);
-  if (!Number.isFinite(current) || !Number.isFinite(original) || original <= current || original <= 0) {
-    return null;
-  }
-  const pct = Math.round(((original - current) / original) * 100);
-  return pct > 0 ? pct : null;
+  return discountPercent(compareAtPrice, price);
 }
 
 export function PriceText({
