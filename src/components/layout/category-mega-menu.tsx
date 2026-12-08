@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { CategoryNode } from '@/lib/api/shell-data';
 import { cn } from '@/lib/utils';
@@ -12,10 +13,12 @@ export interface CategoryMegaMenuProps {
 
 function RecursiveSubtree({
   nodes,
+  parentPath,
   depth = 1,
   onNavigate,
 }: {
   nodes: CategoryNode[];
+  parentPath: string;
   depth?: number;
   onNavigate: () => void;
 }) {
@@ -29,11 +32,11 @@ function RecursiveSubtree({
     >
       {nodes.map((node) => {
         const hasChildren = Boolean(node.children && node.children.length > 0);
+        const nodeHref = `${parentPath}/${encodeURIComponent(node.slug)}`;
         return (
           <li key={node.id} className="min-w-0">
             <Link
-              href={`/categories/${encodeURIComponent(node.slug)}`}
-              prefetch={false}
+              href={nodeHref}
               onClick={onNavigate}
               className={cn(
                 'group inline-flex max-w-full items-center gap-1 rounded-sm py-0.5 transition-colors hover:text-forest',
@@ -54,6 +57,7 @@ function RecursiveSubtree({
             {hasChildren ? (
               <RecursiveSubtree
                 nodes={node.children!}
+                parentPath={nodeHref}
                 depth={depth + 1}
                 onNavigate={onNavigate}
               />
@@ -66,6 +70,7 @@ function RecursiveSubtree({
 }
 
 export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
+  const pathname = usePathname();
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
   const [hasEverOpened, setHasEverOpened] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -132,6 +137,8 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
           {categories.map((cat) => {
             const hasChildren = Boolean(cat.children && cat.children.length > 0);
             const isOpen = openCategoryId === cat.id;
+            const rootHref = `/categories/${encodeURIComponent(cat.slug)}`;
+            const isActive = pathname === rootHref || pathname?.startsWith(`${rootHref}/`);
 
             return (
               <li
@@ -154,8 +161,8 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
                     onClick={() => handleToggle(cat.id)}
                     className={cn(
                       'inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-sm font-medium transition-colors',
-                      isOpen
-                        ? 'bg-mint text-forest'
+                      isOpen || isActive
+                        ? 'bg-mint text-forest dark:text-primary'
                         : 'text-foreground hover:bg-mint/60 hover:text-forest'
                     )}
                   >
@@ -170,9 +177,14 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
                   </button>
                 ) : (
                   <Link
-                    href={`/categories/${encodeURIComponent(cat.slug)}`}
-                    prefetch={false}
-                    className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-mint/60 hover:text-forest"
+                    href={rootHref}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-mint text-forest dark:text-primary'
+                        : 'text-foreground hover:bg-mint/60 hover:text-forest'
+                    )}
                   >
                     {cat.name}
                   </Link>
@@ -196,7 +208,6 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
             <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-3">
               <Link
                 href={`/categories/${encodeURIComponent(activeCategory.slug)}`}
-                prefetch={false}
                 onClick={() => setOpenCategoryId(null)}
                 className="font-display text-base font-bold text-foreground hover:text-forest"
               >
@@ -204,9 +215,8 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
               </Link>
               <Link
                 href={`/categories/${encodeURIComponent(activeCategory.slug)}`}
-                prefetch={false}
                 onClick={() => setOpenCategoryId(null)}
-                className="text-xs font-semibold text-forest hover:underline"
+                className="text-xs font-semibold text-forest hover:underline dark:text-primary"
               >
                 Shop all →
               </Link>
@@ -214,6 +224,7 @@ export function CategoryMegaMenu({ categories }: CategoryMegaMenuProps) {
 
             <RecursiveSubtree
               nodes={activeCategory.children}
+              parentPath={`/categories/${encodeURIComponent(activeCategory.slug)}`}
               onNavigate={() => setOpenCategoryId(null)}
             />
           </div>

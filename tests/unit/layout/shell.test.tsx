@@ -53,7 +53,7 @@ describe('Storefront Shell Layout Components', () => {
     expect(screen.getByRole('link', { name: 'Panjabi' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Eid Silk Panjabi' })).toHaveAttribute(
       'href',
-      '/categories/eid-silk-panjabi'
+      '/categories/men/ethnic-wear/panjabi/eid-silk-panjabi'
     );
 
     fireEvent.keyDown(document, { key: 'Escape' });

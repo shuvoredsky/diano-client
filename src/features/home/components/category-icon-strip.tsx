@@ -71,7 +71,6 @@ export function CategoryIconStrip({ categories }: CategoryIconStripProps) {
             <Link
               key={cat.id}
               href={`/categories/${encodeURIComponent(cat.slug)}`}
-              prefetch={false}
               className="group flex w-20 shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-24"
             >
               <div

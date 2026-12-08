@@ -41,7 +41,6 @@ function MobileCategoryBranch({
             <div className="flex min-h-11 items-center justify-between gap-1">
               <Link
                 href={`/categories/${encodeURIComponent(node.slug)}`}
-                prefetch={false}
                 onClick={onNavigate}
                 className={cn(
                   'flex min-h-11 flex-1 items-center rounded-md px-2 text-sm transition-colors hover:bg-mint hover:text-forest',
