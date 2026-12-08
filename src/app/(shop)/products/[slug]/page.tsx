@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
 import { ImageGallery } from '@/components/shared/image-gallery';
@@ -8,8 +9,15 @@ import { ProductRowSkeleton, TextBlockSkeleton } from '@/components/shared/skele
 import { getCachedCategories } from '@/lib/api/shell-data';
 import {
   getProductBySlug,
+  getProductReviews,
   getStaticProductSlugs,
 } from '@/features/catalog/api/catalog-api';
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  buildProductMetadata,
+  serializeJsonLd,
+} from '@/features/catalog/api/catalog-seo';
 import { findCategoryTrailById } from '@/features/catalog/api/category-resolver';
 import { ProductPurchasePanel } from '@/features/catalog/components/product-purchase-panel';
 import { ProductReviewsSection } from '@/features/catalog/components/product-reviews-section';
@@ -17,6 +25,17 @@ import { RelatedProductsSection } from '@/features/catalog/components/related-pr
 
 export const revalidate = 120;
 export const dynamicParams = true;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) return { title: 'Product Not Found' };
+  return buildProductMetadata(product);
+}
 
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
   const slugs = await getStaticProductSlugs(20);
@@ -36,7 +55,10 @@ export default async function ProductDetailPage({
     getCachedCategories(),
   ]);
 
-  const product = await getProductBySlug(slug);
+  const [product, reviewsInitial] = await Promise.all([
+    getProductBySlug(slug),
+    getProductReviews(slug, 1, 1),
+  ]);
   if (!product) {
     notFound();
   }
@@ -64,8 +86,19 @@ export default async function ProductDetailPage({
     ([, val]) => val !== null && val !== undefined && String(val).trim() !== ''
   );
 
+  const productJsonLd = serializeJsonLd(buildProductJsonLd(product, reviewsInitial.summary));
+  const breadcrumbJsonLd = serializeJsonLd(buildBreadcrumbJsonLd(breadcrumbItems));
+
   return (
     <div className="mx-auto max-w-7xl space-y-10 px-4 py-6 sm:px-6 sm:py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: productJsonLd }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }}
+      />
       <Breadcrumbs items={breadcrumbItems} />
 
       {/* Main 2-column PDP layout */}

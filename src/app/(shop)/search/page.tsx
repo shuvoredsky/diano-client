@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { Breadcrumbs } from '@/components/shared/breadcrumbs';
@@ -7,12 +8,22 @@ import { getCachedCategories } from '@/lib/api/shell-data';
 import { getCatalogProducts } from '@/features/catalog/api/catalog-api';
 import { ListingSkeleton } from '@/features/catalog/components/listing-skeleton';
 import { ListingView } from '@/features/catalog/components/listing-view';
+import { buildSearchMetadata } from '@/features/catalog/api/catalog-seo';
 import {
   parseListingParams,
   type ListingFilterState,
 } from '@/features/catalog/schemas/listing-params';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const filters = parseListingParams(await searchParams);
+  return buildSearchMetadata(filters.q);
+}
 
 async function SearchResultsStream({ filters }: { filters: ListingFilterState }) {
   const result = await getCatalogProducts({ filters });

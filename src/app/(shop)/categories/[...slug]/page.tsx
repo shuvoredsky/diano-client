@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,11 +15,37 @@ import { resolveCategoryPath } from '@/features/catalog/api/category-resolver';
 import { ListingSkeleton } from '@/features/catalog/components/listing-skeleton';
 import { ListingView } from '@/features/catalog/components/listing-view';
 import {
+  buildBreadcrumbJsonLd,
+  buildCategoryMetadata,
+  serializeJsonLd,
+} from '@/features/catalog/api/catalog-seo';
+import {
+  hasActiveListingFilters,
   parseListingParams,
   type ListingFilterState,
 } from '@/features/catalog/schemas/listing-params';
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const [{ slug }, rawSearchParams, categoriesTree] = await Promise.all([
+    params,
+    searchParams,
+    getCachedCategories(),
+  ]);
+  const resolved = resolveCategoryPath(categoriesTree, slug);
+  if (!resolved) return { title: 'Category Not Found' };
+  const filters = parseListingParams(rawSearchParams);
+  return buildCategoryMetadata(resolved, {
+    noIndex: hasActiveListingFilters(filters) || filters.page > 1,
+  });
+}
 
 async function CategoryProductsStream({
   categoryId,
@@ -72,8 +99,14 @@ export default async function CategoryPage({
     ),
   ];
 
+  const breadcrumbJsonLd = serializeJsonLd(buildBreadcrumbJsonLd(breadcrumbItems));
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }}
+      />
       <Breadcrumbs items={breadcrumbItems} />
 
       {/* Optional CATEGORY_TOP Banner */}
