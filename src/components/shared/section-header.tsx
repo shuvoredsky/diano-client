@@ -28,7 +28,6 @@ export function SectionHeader({
       {viewAllHref && (
         <Link
           href={viewAllHref}
-          prefetch={false}
           className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-forest transition-colors hover:underline dark:text-primary"
         >
           <span>{viewAllLabel}</span>
