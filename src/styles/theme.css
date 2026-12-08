@@ -7,8 +7,8 @@
   --popover: #ffffff;
   --popover-foreground: #172d26;
 
-  /* Brand Primary & Mint Accents */
-  --primary: #15965f;
+  /* Brand Primary & Mint Accents (WCAG AA >= 4.5:1 with white & mint bg) */
+  --primary: #146b45;
   --primary-foreground: #ffffff;
   --primary-deep: #146b45;
   --mint: #dcefe3;

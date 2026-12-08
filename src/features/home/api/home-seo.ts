@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { PublicSiteConfig } from '@/lib/api/shell-data';
 import { resolveMediaUrl } from '@/lib/media/resolve-media-url';
+export { serializeJsonLd } from '@/lib/seo/json-ld';
 
 function getSafeSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -84,8 +85,4 @@ export function buildHomeJsonLd(siteConfig: PublicSiteConfig): Record<string, un
     '@context': 'https://schema.org',
     '@graph': [organization, website],
   };
-}
-
-export function serializeJsonLd(data: Record<string, unknown>): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
 }

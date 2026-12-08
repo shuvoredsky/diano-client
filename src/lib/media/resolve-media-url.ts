@@ -47,8 +47,9 @@ export function resolveMediaUrl(
     if (protocol === 'https:') {
       return parsed.toString();
     }
+    const allowLocalHttp = !isProd || process.env.E2E_LOCAL_MOCK_IMAGES === '1';
     if (
-      !isProd &&
+      allowLocalHttp &&
       protocol === 'http:' &&
       (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
     ) {

@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "api:types": "node scripts/generate-api-types.mjs",
+    "bundle:report": "node scripts/bundle-report.mjs",
     "analyze": "cross-env ANALYZE=true next build",
     "format": "prettier --write ."
   },

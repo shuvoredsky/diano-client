@@ -46,7 +46,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== 'production',
+    dangerouslyAllowLocalIP:
+      process.env.NODE_ENV !== 'production' || process.env.E2E_LOCAL_MOCK_IMAGES === '1',
     remotePatterns: [
       {
         protocol: 'https',

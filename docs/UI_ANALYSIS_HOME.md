@@ -43,3 +43,17 @@
 
 - **Feasible Now (100% Real Data):** Hero Carousel, Circular Category Strip, Flash Sale Banner + Dhaka Countdown, Dynamic Ordered Curated Sections (with nested child support), Secondary Promo Banners, Featured Products, Empty-Home fallback, SEO `generateMetadata` + JSON-LD (`Organization` + `WebSite` `SearchAction`).
 - **Deferred / Omitted by Gap:** Brands strip (`GAP-C14`), Store testimonials (`GAP-C15`), App download (`GAP-C16`), Outlets (`GAP-C12`), Newsletter (`GAP-C11`), On-demand `/api/revalidate` webhook (`GAP-C17`), Flash sale per-item product cards (`GAP-C18`).
+
+
+---
+
+## 4. Phase 4 Contrast Audit (Appended)
+
+Audited all `text-primary`, `bg-primary`, and `text-primary-foreground` usages across `src/app/`, `src/components/`, and `src/features/`:
+
+| Token Pair | Light Mode Hex | Light Ratio | Dark Mode Hex | Dark Ratio | Result |
+|---|---|---:|---|---:|---|
+| `text-primary-foreground` on `bg-primary` | `#ffffff` on `#146b45` (fixed from `#15965f` 3.77:1) | **6.40:1** | `#07130f` on `#1dbf7a` | **8.55:1** | **PASS (AA/AAA)** |
+| `text-primary` on `bg-background` | `#146b45` on `#f2faf6` | **6.07:1** | `#1dbf7a` on `#0b1612` | **8.21:1** | **PASS (AA/AAA)** |
+| `text-white` on `bg-forest` | `#ffffff` on `#146b45` | **6.40:1** | `#ffffff` on `#146b45` | **6.40:1** | **PASS (AA)** |
+| `text-forest dark:text-primary` on `bg-card` | `#146b45` on `#ffffff` | **6.40:1** | `#1dbf7a` on `#11221d` | **7.02:1** | **PASS (AA/AAA)** |

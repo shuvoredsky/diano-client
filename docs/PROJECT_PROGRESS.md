@@ -81,3 +81,16 @@
   - `npm run typecheck`: 0 errors | `npm run lint`: 0 errors, 0 warnings
   - `npm test`: **12 test files, 46 tests passed**
   - `npm run test:e2e`: **10/10 Playwright tests passed** (100% deterministic against port-4010 mock API; 0 console errors, 0 horizontal overflow, 0 serious/critical `@axe-core/playwright` violations in light & dark mode).
+
+
+### Phase 4 Baseline — Per-Route Initial JS Gzip (`npm run bundle:report`)
+- **Method:** `scripts/bundle-report.mjs` reads Next.js 16 Turbopack `.next/build-manifest.json`, `.next/server/app/**/build-manifest.json`, and `page_client-reference-manifest.js`, deduplicates per-route initial JS chunks, and computes `zlib.gzipSync(buf, { level: 9 })`.
+- **Shared Root JS:** `542.8 KB raw` | **`167.0 KB gzip`**
+- **Baseline Table (Pre-Catalog):**
+
+| Route | Chunks | Raw JS (KB) | Initial JS Gzip (KB) | Status (`<= 170 KB` budget) |
+|---|---:|---:|---:|---|
+| `/` | 15 | 927.6 | **295.9** | **OVER (>170 KB)** — Next/React shared root (167 KB) + global providers (Motion/Redux/Query/Sonner) + Embla hero |
+| `/pages/[slug]` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
+| `/search` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
+| `/track-order` | 13 | 883.6 | **280.5** | **OVER (>170 KB)** — Shared root + global providers |
