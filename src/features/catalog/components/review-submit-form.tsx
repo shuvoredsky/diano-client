@@ -30,12 +30,12 @@ export function ReviewSubmitForm({ slug }: { slug: string }) {
   const { isAuthenticated } = useAuth();
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [selectedRating, setSelectedRating] = useState(5);
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ReviewSubmitValues>({
@@ -43,7 +43,6 @@ export function ReviewSubmitForm({ slug }: { slug: string }) {
     defaultValues: { rating: 5, title: '', comment: '' },
   });
 
-  const selectedRating = watch('rating');
   const returnHref = `/login?returnTo=${encodeURIComponent(`/products/${slug}#reviews`)}`;
 
   if (!isAuthenticated) {
@@ -73,6 +72,7 @@ export function ReviewSubmitForm({ slug }: { slug: string }) {
         comment: values.comment,
       });
       reset({ rating: 5, title: '', comment: '' });
+      setSelectedRating(5);
       setSubmittedNotice(true);
       router.refresh();
     } catch (err) {
@@ -122,7 +122,10 @@ export function ReviewSubmitForm({ slug }: { slug: string }) {
                 role="radio"
                 aria-checked={selectedRating === star}
                 aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
-                onClick={() => setValue('rating', star, { shouldValidate: true })}
+                onClick={() => {
+                  setSelectedRating(star);
+                  setValue('rating', star, { shouldValidate: true });
+                }}
                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-mint"
               >
                 <Star

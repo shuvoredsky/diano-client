@@ -1,28 +1,26 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { PackageSearch } from 'lucide-react';
-import { EmptyState } from '@/components/shared/empty-state';
+import { Breadcrumbs } from '@/components/shared/breadcrumbs';
+import { TrackOrderClient } from '@/features/track-order/components/track-order-client';
 
 export const metadata: Metadata = {
   title: 'Track Order',
+  description: 'Check the real-time delivery status of your DIANO order.',
+  robots: { index: false, follow: true },
 };
 
 export default function TrackOrderPage() {
   return (
-    <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <EmptyState
-        icon={<PackageSearch className="h-6 w-6" aria-hidden="true" />}
-        title="Order tracking is coming next"
-        description="Public order lookup by order number and phone/email will be enabled in the Orders phase."
-        action={
-          <Link
-            href="/"
-            className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-sm font-semibold text-white transition-colors hover:bg-forest/90"
-          >
-            Return home
-          </Link>
-        }
-      />
-    </section>
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Track Order' }]} />
+
+      <div className="flex flex-col items-center space-y-2 text-center">
+        <h1 className="font-display text-2xl font-extrabold tracking-wide text-forest uppercase dark:text-primary sm:text-3xl">
+          Track Order
+        </h1>
+        <span className="h-1 w-14 rounded-full bg-forest" aria-hidden="true" />
+      </div>
+
+      <TrackOrderClient />
+    </div>
   );
 }
