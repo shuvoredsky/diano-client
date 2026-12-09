@@ -4,7 +4,6 @@ import axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios';
-import { getPublicEnv } from '@/config/env';
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/auth/token-store';
 import { emitSessionExpired, emitTokenRefreshed } from '@/lib/auth/auth-events';
 import { ApiClientError, type ApiErrorResponse, type ApiSuccessResponse } from './api-error';
@@ -129,7 +128,7 @@ export async function executeTokenRefresh(): Promise<string> {
 
 function createBrowserClient(): AxiosInstance {
   const instance = axios.create({
-    baseURL: getPublicEnv().NEXT_PUBLIC_API_BASE_PATH,
+    baseURL: process.env.NEXT_PUBLIC_API_BASE_PATH?.trim() || '/api/proxy',
     withCredentials: true,
     timeout: 20000,
     headers: {

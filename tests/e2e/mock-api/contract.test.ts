@@ -279,4 +279,71 @@ describe('Mock API Contract Guard (OpenAPI / Backend DTO Parity)', () => {
       );
     }
   });
+
+  it('validates Phase 5 auth, account, wishlist, reviews POST, orders, and track-order contracts', async () => {
+    // 1. Login -> sets HttpOnly cookie & returns accessToken + user
+    const loginRes = await fetch(`${BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'customer@diano.com', password: 'Password@123' }),
+    });
+    expect(loginRes.status).toBe(200);
+    const setCookie = loginRes.headers.get('set-cookie') ?? '';
+    expect(setCookie).toContain('diano_refresh_token=');
+    const loginJson = (await loginRes.json()) as {
+      success: boolean;
+      data: { accessToken: string; user: { id: string; email: string; role: string } };
+    };
+    expect(loginJson.success).toBe(true);
+    expect(loginJson.data.accessToken).toBeTruthy();
+    const authHeaders = { Authorization: `Bearer ${loginJson.data.accessToken}` };
+
+    // 2. /auth/me, /customers/me/profile, /addresses, /wishlist, /orders, /reasons
+    const authedEndpoints = [
+      '/api/v1/auth/me',
+      '/api/v1/customers/me/profile',
+      '/api/v1/customers/me/addresses',
+      '/api/v1/wishlist',
+      '/api/v1/orders',
+      '/api/v1/orders/ord-1',
+      '/api/v1/orders/returns/my',
+      '/api/v1/reasons',
+    ];
+    for (const ep of authedEndpoints) {
+      const res = await fetch(`${BASE}${ep}`, { headers: authHeaders });
+      expect(res.status, ep).toBe(200);
+      const body = (await res.json()) as { success: boolean; data: unknown };
+      expect(body.success, ep).toBe(true);
+      expect(body.data, ep).toBeDefined();
+    }
+
+    // 3. Public POST /orders/track
+    const trackRes = await fetch(`${BASE}/api/v1/orders/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderNumber: 'DNO-2026-1001', phone: '01712345678' }),
+    });
+    expect(trackRes.status).toBe(200);
+    const trackJson = (await trackRes.json()) as {
+      success: boolean;
+      data: { orderNumber: string; total: string; timeline: unknown[] };
+    };
+    expect(trackJson.data.orderNumber).toBe('DNO-2026-1001');
+    expect(trackJson.data.total).toBe('1930.00');
+    expect(trackJson.data.timeline.length).toBeGreaterThan(0);
+
+    // 4. POST /products/:slug/reviews -> 201 PENDING then 409 duplicate
+    const rev1 = await fetch(`${BASE}/api/v1/products/emerald-cotton-panjabi/reviews`, {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: 5, title: 'Lovely', comment: 'Great cotton quality!' }),
+    });
+    expect(rev1.status).toBe(201);
+    const rev2 = await fetch(`${BASE}/api/v1/products/emerald-cotton-panjabi/reviews`, {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: 5, title: 'Again', comment: 'Duplicate review test.' }),
+    });
+    expect(rev2.status).toBe(409);
+  });
 });

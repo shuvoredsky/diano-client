@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { handlePhase5Route, resetPhase5State } from './phase5-routes.mjs';
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010);
 
@@ -420,6 +421,9 @@ const server = http.createServer(async (req, res) => {
         mode: next.mode ?? 'default',
         delayMs: Number(next.delayMs ?? 0),
       };
+      if (next.resetState !== false) {
+        resetPhase5State();
+      }
       sendJson(res, 200, { ok: true, scenario });
     } catch {
       sendJson(res, 400, { ok: false });
@@ -554,7 +558,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { success: true, data: related });
   }
 
-  if (p.startsWith('/api/v1/products/') && p.endsWith('/reviews')) {
+  if (p.startsWith('/api/v1/products/') && p.endsWith('/reviews') && req.method === 'GET') {
     const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
     const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit') ?? 5)));
     const start = (page - 1) * limit;
@@ -578,13 +582,18 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  if (p.startsWith('/api/v1/products/')) {
+  if (p.startsWith('/api/v1/products/') && req.method === 'GET' && !p.endsWith('/reviews')) {
     const slug = decodeURIComponent(p.slice('/api/v1/products/'.length));
     const found = CATALOG_PRODUCTS.find((item) => item.slug === slug);
     if (!found) {
       return sendJson(res, 404, { success: false, message: 'Product not found' });
     }
     return sendJson(res, 200, { success: true, data: found });
+  }
+
+  const handledPhase5 = await handlePhase5Route(req, res, url, scenario, CATALOG_PRODUCTS);
+  if (handledPhase5 !== false) {
+    return;
   }
 
   return sendJson(res, 404, { success: false, message: `Unmocked endpoint: ${p}` });

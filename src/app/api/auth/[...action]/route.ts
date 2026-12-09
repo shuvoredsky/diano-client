@@ -108,10 +108,17 @@ async function handleAuthBff(
   }
 
   const incomingRefreshCookie = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
+  // Fast-path: if a guest calls /api/auth/refresh without a refresh cookie,
+  // return 200 anonymous payload instead of 401 so browsers never log console errors on mount.
   if (actionPath === 'refresh' && !incomingRefreshCookie) {
     return jsonNoStore(
-      { success: false, statusCode: 401, message: 'No refresh session cookie present' },
-      401
+      {
+        success: true,
+        statusCode: 200,
+        message: 'No active session',
+        data: { accessToken: null, user: null },
+      },
+      200
     );
   }
 
@@ -207,3 +214,4 @@ async function handleAuthBff(
 export const GET = handleAuthBff;
 export const POST = handleAuthBff;
 export const PATCH = handleAuthBff;
+
