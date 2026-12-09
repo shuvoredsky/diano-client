@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Package } from 'lucide-react';
 import { accountApi } from '@/features/account/api/account-api';
+import { useOrderRealtime } from '@/features/account/hooks/use-order-realtime';
 import { DateText } from '@/components/shared/date-text';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
@@ -13,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AccountOrdersPage() {
+  useOrderRealtime(true);
   const [page, setPage] = useState(1);
 
   const ordersQuery = useQuery({

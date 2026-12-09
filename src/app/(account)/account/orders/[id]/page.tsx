@@ -8,6 +8,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { isApiClientError } from '@/lib/api/api-error';
 import { accountApi } from '@/features/account/api/account-api';
+import { useOrderRealtime } from '@/features/account/hooks/use-order-realtime';
 import type { CustomerOrderDetail } from '@/features/account/types/account.types';
 import { DateText } from '@/components/shared/date-text';
 import { ErrorState } from '@/components/shared/error-state';
@@ -16,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AccountOrderDetailPage() {
+  useOrderRealtime(true);
   const params = useParams<{ id: string }>();
   const orderId = params?.id ?? '';
   const queryClient = useQueryClient();
