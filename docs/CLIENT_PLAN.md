@@ -468,3 +468,11 @@ Detailed in [`BACKEND_GAPS.md`](./BACKEND_GAPS.md). Top gaps affecting `diano-cl
   - `/search`: `noindex, follow`.
   - `/categories/[...slug]` & `/sections/[slug]`: indexable on canonical page 1 without filters; `noindex, follow` on filtered views or `page > 1`.
   - `/products/[slug]`: `generateStaticParams` (top 20 fail-soft), `dynamicParams = true`, `revalidate = 120`, `Product` + `BreadcrumbList` JSON-LD serialized via `src/lib/seo/json-ld.ts`.
+
+
+---
+
+## Phase 5 Decisions & Auth / Private-Data Notes (Appended)
+- **Auth BFF Cookie Policy:** `src/app/api/auth/[...action]/route.ts` re-scopes `diano_refresh_token` to `Path=/api/auth; HttpOnly; SameSite=Lax` (`Secure` in production), strips `refreshToken`/`refresh_token` recursively from all JSON responses, sets `Cache-Control: private, no-store`, and fast-paths unauthenticated `/api/auth/refresh` (no cookie) with `200 { accessToken: null, user: null }` to prevent guest console 401 noise.
+- **No-Cache Private Data Guard:** `getCached()` in `src/lib/api/server-client.ts` rejects private prefixes (`/customers/me`, `/orders`, `/wishlist`, `/cart`, `/checkout`, `/notifications`, `/auth/`, `/payments`) at runtime, and `next.config.ts` sets `Cache-Control: private, no-store` on all `/account*`, auth, `/track-order`, and `/api/auth*` routes.
+- **Single-Place Brand Theming:** `src/styles/theme.css` centralizes `--brand-primary`, `--brand-secondary`, and `--brand-accent` in one `BRAND — EDIT HERE` block with `color-mix(in srgb, ...)` derivation and `npm run check:contrast` WCAG AA verification (`docs/THEMING.md`).

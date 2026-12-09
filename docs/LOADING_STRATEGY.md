@@ -63,3 +63,13 @@ Every data-driven page section is an independent async Server Component wrapped 
   - `/categories/[...slug]`, `/search`: `317.8 KB gzip` (`+32.6 KB` over shell for URL-driven `ListingControls` + mobile `Sheet` + `zod` param helpers).
   - `/sections/[slug]`: `316.8 KB gzip`.
 - **Action Plan for `> 170 KB` Budget (Phase 7 Polish):** Because Next.js 16 + React 19 shared root alone is `167.0 KB gzip`, keeping route-specific JS deltas tiny (`< 35 KB`) is the primary lever; in Phase 7 we will audit dynamic-importing `MotionProvider`/devtools and omitting `ListingControls` from `/sections/[slug]`'s client graph when `showFilters={false}`.
+
+
+---
+
+## Phase 5 — Auth, Account & Track Order Loading Notes (Appended)
+- **Private / Account Routes (`/account/*`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/track-order`):**
+  - **Rendering:** Client-rendered (CSR) with TanStack Query via `browser-client` (`/api/proxy` + `/api/auth`).
+  - **Caching:** Explicitly `Cache-Control: private, no-store`; never passed through `getCached()` or ISR.
+  - **Auth Guard:** `AuthGuard` renders a dimension-matched skeleton (`data-testid="auth-guard-skeleton"`) while `status === 'loading'` and redirects anonymous users without flashing protected content.
+  - **Realtime Socket:** `socket.io-client` is mounted ONLY inside authenticated `/account/orders` and `/account/orders/[id]` pages via `useOrderRealtime()`, never for guests, and disconnects cleanly on unmount/logout.

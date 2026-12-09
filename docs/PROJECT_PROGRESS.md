@@ -120,3 +120,60 @@
   - `npm run typecheck`: 0 errors | `npm run lint`: 0 errors, 0 warnings
   - `npm test`: **18 test files, 58 tests passed**
   - `npm run test:e2e`: **15/15 Playwright tests passed** (14 `chromium-dev` + 1 `chromium-prod-smoke`; 0 console errors, 0 overflow, 0 serious/critical axe violations in light & dark modes).
+
+
+---
+
+## Phase 5 — Auth, Account, Wishlist, Reviews, Track Order, Brand Color System & Reference Alignment (Completed)
+
+### Summary of Deliverables
+- **Part 0 (Fixes & Hardening):**
+  - `ReactQueryDevtools` dynamically imported dev-only (`0` matches in `.next/static/chunks/*.js`).
+  - `MotionProvider` switched to `LazyMotion` + `domAnimation` and removed from root layout; `MobileCategoryDrawer` lazy-loaded on open.
+  - Runtime private-path cache guard in `src/lib/api/server-client.ts` (`getCached()` throws for `/customers/me`, `/orders`, `/wishlist`, `/cart`, `/checkout`, `/notifications`, `/auth/`, `/payments`).
+  - `Cache-Control: private, no-store` headers on `/account`, `/account/:path*`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/track-order`, `/api/auth/:path*` (`next.config.ts`).
+  - Single-place brand color system (`BRAND — EDIT HERE` in `src/styles/theme.css`: `--brand-primary`, `--brand-secondary`, `--brand-accent`), automated WCAG AA contrast script (`npm run check:contrast` — 12/12 pairs PASS), and `docs/THEMING.md`.
+- **Auth & BFF:**
+  - `src/app/api/auth/[...action]/route.ts`: allowlisted actions (`login`, `register`, `refresh`, `logout`, `logout-all`, `me`), CSRF `Origin`/`Sec-Fetch-Site` check, recursive `refreshToken` strip from JSON bodies, `diano_refresh_token` `HttpOnly; SameSite=Lax; Path=/api/auth; Secure (prod)` cookie, guest refresh 200 fast-path (0 console 401s).
+  - `AuthProvider` single-flight bootstrap (`navigator.locks`), `BroadcastChannel('diano-auth-sync')` multi-tab logout, non-PII 10-min TTL guest wishlist intent, `AuthGuard` skeleton with zero flash.
+  - Auth pages: `/login`, `/register`, `/forgot-password`, `/reset-password` (URL token stripped), `/verify-email`, Phone tab disabled (`Coming soon`).
+- **Account Area (CSR, TanStack Query, `no-store`):**
+  - `/account`, `/account/profile`, `/account/addresses`, `/account/orders`, `/account/orders/[id]` (optimistic COD cancel + invoice PDF download via proxy + return request), `/account/returns`, `/account/wishlist` (Move to cart disabled until Phase 6).
+  - Lazy Socket.IO (`useOrderRealtime`) on authenticated order pages listening to `order:status` and `payment:status`.
+- **Catalog Wishlist + Reviews & Public Track Order:**
+  - Real `WishlistToggleButton` (`variantId`-based optimistic toggle + rollback) and `ReviewSubmitForm` (submits by product slug, moderation notice, 409/403 handling).
+  - Public `/track-order` (`POST /orders/track`, `noindex`, RHF+Zod, privacy-safe 404/429 states).
+- **Reference Alignment:**
+  - Home (`SectionHeader` editorial underline + pill CTA, `ProductCard` elevation + action bar) and PDP (`ProductDetailsTabs` with `"Show more"` clamp, SKU Copy badge, sticky mobile purchase bar).
+
+### Bundle Report Comparison (Phase 4 Baseline vs Phase 5)
+| Route | Phase 4 Baseline (Gzip) | Phase 5 (Gzip) | Notes |
+|---|---:|---:|---|
+| Shared Root JS | 167.0 KB | 167.0 KB | Next.js 16 + React 19 baseline |
+| `/` | 285.1 KB | 328.7 KB | Includes `AuthProvider` + `WishlistToggleButton` + `axios` in root shell |
+| `/products/[slug]` | 318.2 KB | 365.8 KB | Includes `ReviewSubmitForm` (`zod` + `react-hook-form`) + `ProductDetailsTabs` |
+| `/track-order` | 285.1 KB | 355.5 KB | Real RHF + Zod tracking form (was placeholder in Phase 4) |
+| `/login` | — | 290.8 KB | New in Phase 5 |
+| `/account` | — | 255.8 KB | New in Phase 5 (no storefront shell) |
+| `/account/orders` | — | 272.4 KB | New in Phase 5 (includes lazy `socket.io-client` chunk in manifest) |
+
+> **Honest note:** `scripts/bundle-report.mjs` sums every chunk referenced in Turbopack's `page_client-reference-manifest.js` (including dynamic/lazy chunks like `MobileCategoryDrawer` and `socket.io-client`). `ReactQueryDevtools` is confirmed **0 matches** in `.next/static/chunks/*.js`. Further root-shell slimming (e.g., replacing `axios` with lightweight `fetch` wrapper or moving `AuthProvider` out of static public routes) is tracked for Phase 7 Polish & Hardening.
+
+### Prefetch Checklist Update
+- [x] `/products/[slug]` (Phase 4)
+- [x] `/categories/[...slug]` (Phase 4)
+- [x] `/sections/[slug]` (Phase 4)
+- [x] `/login` (Phase 5)
+- [x] `/register` (Phase 5)
+- [x] `/account` (Phase 5)
+- [x] `/account/wishlist` (Phase 5)
+- [ ] `/cart` (Phase 6)
+- [ ] `/checkout` (Phase 6)
+
+### Verification Results (Phase 5)
+- `npm run typecheck`: PASS (0 errors)
+- `npm run lint`: PASS (0 errors, 0 warnings)
+- `npm run check:contrast`: PASS (12/12 light & dark WCAG AA pairs)
+- `npm test` (Vitest): **22/22 files, 77/77 tests PASSED** (0 failed, 0 skipped)
+- `npm run test:e2e` (Playwright): **19/19 tests PASSED** (18 `chromium-dev` + 1 `chromium-prod-smoke`, 0 failed, 0 skipped, 0 axe serious/critical, 0 console errors)
+- `npm run build`: PASS (16/16 static pages generated)
