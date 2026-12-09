@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,8 +16,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CategoryMegaMenu } from './category-mega-menu';
-import { MobileCategoryDrawer } from './mobile-category-drawer';
 import { cn } from '@/lib/utils';
+
+const MobileCategoryDrawer = dynamic(
+  () => import('./mobile-category-drawer').then((mod) => mod.MobileCategoryDrawer),
+  { ssr: false }
+);
 
 export const OPEN_MOBILE_DRAWER_EVENT = 'diano:open-mobile-drawer';
 
@@ -246,13 +251,15 @@ export function StoreHeader({
       {/* Desktop category navigation + lazy mega-menu */}
       <CategoryMegaMenu categories={categories} />
 
-      {/* Mobile slide-out drawer */}
-      <MobileCategoryDrawer
-        open={mobileMenuOpen}
-        onOpenChange={setMobileMenuOpen}
-        categories={categories}
-        storeName={storeName}
-      />
+      {/* Mobile slide-out drawer (lazy-loaded on first open) */}
+      {mobileMenuOpen ? (
+        <MobileCategoryDrawer
+          open={mobileMenuOpen}
+          onOpenChange={setMobileMenuOpen}
+          categories={categories}
+          storeName={storeName}
+        />
+      ) : null}
     </header>
   );
 }

@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const noStoreHeader = [{ key: 'Cache-Control', value: 'private, no-store' }];
     return [
       {
         source: '/(.*)',
@@ -78,6 +79,15 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      { source: '/account/:path*', headers: noStoreHeader },
+      { source: '/account', headers: noStoreHeader },
+      { source: '/login', headers: noStoreHeader },
+      { source: '/register', headers: noStoreHeader },
+      { source: '/forgot-password', headers: noStoreHeader },
+      { source: '/reset-password', headers: noStoreHeader },
+      { source: '/verify-email', headers: noStoreHeader },
+      { source: '/track-order', headers: noStoreHeader },
+      { source: '/api/auth/:path*', headers: noStoreHeader },
     ];
   },
 };

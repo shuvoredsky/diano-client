@@ -79,13 +79,31 @@ export interface CachedFetchOptions {
   searchParams?: ServerFetchOptions['searchParams'];
 }
 
+const PRIVATE_PATH_PREFIXES = [
+  '/customers/me',
+  '/orders',
+  '/wishlist',
+  '/cart',
+  '/checkout',
+  '/notifications',
+  '/auth/',
+  '/payments',
+];
+
 /**
  * Typed convenience wrapper for ISR/RSC cached GET requests directly against `API_BASE_URL`.
+ * Enforces that private/authenticated endpoints are NEVER fetched via ISR/server cache.
  */
 export async function getCached<T>(
   path: string,
   options: CachedFetchOptions
 ): Promise<ApiSuccessResponse<T>> {
+  const normalized = (path.startsWith('/') ? path : `/${path}`).toLowerCase();
+  if (PRIVATE_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
+    throw new Error(
+      `Private/authenticated path "${path}" must never use getCached() / ISR cache. Use browser-client with TanStack Query instead.`
+    );
+  }
   return serverFetch<T>(path, {
     revalidate: options.revalidate,
     tags: options.tags,

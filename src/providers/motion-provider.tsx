@@ -1,8 +1,16 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { MotionConfig } from 'framer-motion';
+import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 
+/**
+ * Lightweight LazyMotion provider (`domAnimation` subset).
+ * Scope only to interactive islands/routes that actually render `m.*` components.
+ */
 export function MotionProvider({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </LazyMotion>
+  );
 }

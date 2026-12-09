@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/providers/theme-provider';
-import { MotionProvider } from '@/providers/motion-provider';
 import { StoreProvider } from '@/providers/store-provider';
 import { QueryProvider } from '@/providers/query-provider';
 import { SITE_CONFIG } from '@/config/site';
@@ -43,14 +42,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider>
-          <MotionProvider>
-            <StoreProvider>
-              <QueryProvider>
-                {children}
-                <Toaster richColors position="top-right" />
-              </QueryProvider>
-            </StoreProvider>
-          </MotionProvider>
+          <StoreProvider>
+            <QueryProvider>
+              {children}
+              <Toaster richColors position="top-right" />
+            </QueryProvider>
+          </StoreProvider>
         </ThemeProvider>
       </body>
     </html>
