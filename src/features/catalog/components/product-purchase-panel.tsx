@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { CheckCircle2, Heart, ShoppingBag, Truck, XCircle } from 'lucide-react';
+import { CheckCircle2, Copy, ShoppingBag, Truck, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { PriceText } from '@/components/shared/price-text';
 import { QuantityStepper } from '@/components/shared/quantity-stepper';
+import { WishlistToggleButton } from '@/components/shared/wishlist-toggle-button';
 import { cn } from '@/lib/utils';
 import {
   extractAttributeGroups,
@@ -46,8 +47,12 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
   const displayCompareAt = activeVariant?.compareAtPrice ?? product.pricing?.mrp ?? null;
   const maxQty = activeVariant?.stock && activeVariant.stock > 0 ? activeVariant.stock : 10;
 
-  const productPath = `/products/${encodeURIComponent(product.slug)}`;
-  const loginReturnHref = `/login?returnTo=${encodeURIComponent(productPath)}`;
+  function handleCopySku() {
+    if (!activeVariant?.sku) return;
+    void navigator.clipboard?.writeText(activeVariant.sku).then(() => {
+      toast.success(`Copied SKU ${activeVariant.sku}`);
+    });
+  }
 
   function handleSelectAttribute(attrName: string, attrValue: string) {
     const nextAttrs = { ...selectedAttrs, [attrName]: attrValue };
@@ -73,9 +78,23 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
         </h1>
 
         {activeVariant?.sku ? (
-          <p className="text-xs text-muted-foreground">
-            SKU: <span data-testid="pdp-sku" className="font-mono font-medium text-foreground">{activeVariant.sku}</span>
-          </p>
+          <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground">
+            <span>
+              Code:{' '}
+              <span data-testid="pdp-sku" className="font-mono font-semibold text-foreground">
+                {activeVariant.sku}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleCopySku}
+              aria-label="Copy product code"
+              className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-forest hover:bg-mint dark:text-primary"
+            >
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>Copy</span>
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -211,14 +230,14 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
           <span>{inStock ? 'Add to cart — Available soon' : 'Out of Stock'}</span>
         </button>
 
-        <Link
-          href={loginReturnHref}
-          prefetch={false}
-          aria-label={`Sign in to save ${product.name} to wishlist`}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:border-forest hover:bg-mint hover:text-forest"
-        >
-          <Heart className="h-5 w-5" aria-hidden="true" />
-        </Link>
+        <WishlistToggleButton
+          variantId={activeVariant?.id}
+          productId={product.id}
+          productSlug={product.slug}
+          productName={product.name}
+          price={displayPrice}
+          size="md"
+        />
       </div>
     </div>
   );

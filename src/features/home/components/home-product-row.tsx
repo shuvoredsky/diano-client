@@ -2,9 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 import { ProductCard } from '@/components/shared/product-card';
 import { ProductRowSkeleton } from '@/components/shared/skeletons';
+import { WishlistToggleButton } from '@/components/shared/wishlist-toggle-button';
 import type { HomeProductCardModel } from '../types/home.types';
 
 const ProductCarousel = dynamic(
@@ -26,7 +26,6 @@ export function HomeProductRow({ ariaLabel, products }: HomeProductRowProps) {
     <ProductCarousel ariaLabel={ariaLabel}>
       {products.map((product) => {
         const productHref = `/products/${encodeURIComponent(product.slug)}`;
-        const loginReturnHref = `/login?returnTo=${encodeURIComponent(productHref)}`;
 
         return (
           <ProductCard
@@ -42,14 +41,13 @@ export function HomeProductRow({ ariaLabel, products }: HomeProductRowProps) {
             inStock={product.inStock}
             isSale={product.isSale}
             wishlistSlot={
-              <Link
-                href={loginReturnHref}
-                prefetch={false}
-                aria-label={`Sign in to save ${product.name} to wishlist`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-mint hover:text-forest"
-              >
-                <Heart className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <WishlistToggleButton
+                variantId={product.defaultVariantId}
+                productId={product.id}
+                productSlug={product.slug}
+                productName={product.name}
+                price={product.price}
+              />
             }
             quickAddSlot={
               <Link

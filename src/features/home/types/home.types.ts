@@ -98,6 +98,7 @@ export interface HomeProductCardModel {
   id: string;
   name: string;
   slug: string;
+  defaultVariantId?: string | null;
   imageUrl: string | null;
   imageAlt: string;
   price: string;

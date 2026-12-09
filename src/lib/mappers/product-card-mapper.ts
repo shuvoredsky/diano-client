@@ -56,6 +56,7 @@ export interface ProductCardModel {
   id: string;
   name: string;
   slug: string;
+  defaultVariantId?: string | null;
   imageUrl: string | null;
   imageAlt: string;
   price: string;
@@ -95,6 +96,7 @@ export function mapSectionProductToCard(
     id: raw.id,
     name: raw.name,
     slug: raw.slug,
+    defaultVariantId: null,
     imageUrl,
     imageAlt: raw.name,
     price,
@@ -152,6 +154,7 @@ export function mapApiProductToCard(
     id: raw.id,
     name: raw.name,
     slug: raw.slug,
+    defaultVariantId: activeVariants[0]?.id ?? null,
     imageUrl,
     imageAlt: primaryImg?.altText || raw.name,
     price,
