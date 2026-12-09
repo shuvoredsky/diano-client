@@ -49,7 +49,7 @@ export function ProductCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md',
+        'group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:border-primary/40 hover:shadow-md',
         !inStock && 'opacity-80',
         className
       )}
@@ -114,9 +114,11 @@ export function ProductCard({
           <Rating value={rating} count={reviewCount} size="sm" />
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="mt-auto space-y-2.5 pt-2">
           <PriceText price={price} compareAtPrice={compareAtPrice} size="sm" />
-          {quickAddSlot}
+          {quickAddSlot && (
+            <div className="border-t border-border/60 pt-2">{quickAddSlot}</div>
+          )}
         </div>
       </div>
     </article>

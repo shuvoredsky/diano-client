@@ -19,6 +19,7 @@ import {
   serializeJsonLd,
 } from '@/features/catalog/api/catalog-seo';
 import { findCategoryTrailById } from '@/features/catalog/api/category-resolver';
+import { ProductDetailsTabs } from '@/features/catalog/components/product-details-tabs';
 import { ProductPurchasePanel } from '@/features/catalog/components/product-purchase-panel';
 import { ProductReviewsSection } from '@/features/catalog/components/product-reviews-section';
 import { RelatedProductsSection } from '@/features/catalog/components/related-products-section';
@@ -107,37 +108,19 @@ export default async function ProductDetailPage({
         <ProductPurchasePanel product={product} />
       </div>
 
-      {/* Sanitized Description & Specifications */}
-      <section aria-label="Product details" className="grid grid-cols-1 gap-8 border-t border-border pt-8 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
-          <h2 className="font-display text-xl font-bold text-foreground">Description</h2>
-          <div
-            className="prose prose-sm max-w-none text-muted-foreground dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) }}
-          />
-        </div>
-
-        {specEntries.length > 0 ? (
-          <div className="space-y-3">
-            <h2 className="font-display text-xl font-bold text-foreground">Specifications</h2>
-            <dl className="divide-y divide-border rounded-2xl border border-border bg-card">
-              {specEntries.map(([key, val]) => (
-                <div key={key} className="grid grid-cols-2 gap-2 px-4 py-3 text-sm">
-                  <dt className="font-medium text-muted-foreground capitalize">
-                    {key.replace(/[_-]+/g, ' ')}
-                  </dt>
-                  <dd className="font-semibold text-foreground">{String(val)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
-      </section>
+      {/* Sanitized Description & Specifications Tabs */}
+      <ProductDetailsTabs
+        sanitizedDescription={sanitizeHtml(product.description)}
+        specEntries={specEntries}
+        reviewCount={reviewsInitial.summary.totalReviews}
+      />
 
       {/* Reviews (Streaming SSR with pagination) */}
-      <SectionBoundary fallback={<TextBlockSkeleton />} errorTitle="Reviews unavailable">
-        <ProductReviewsSection slug={product.slug} reviewsPage={reviewsPage} />
-      </SectionBoundary>
+      <div id="reviews">
+        <SectionBoundary fallback={<TextBlockSkeleton />} errorTitle="Reviews unavailable">
+          <ProductReviewsSection slug={product.slug} reviewsPage={reviewsPage} />
+        </SectionBoundary>
+      </div>
 
       {/* Related Products (Lazy mounted below the fold) */}
       <LazyOnView fallback={<ProductRowSkeleton />}>

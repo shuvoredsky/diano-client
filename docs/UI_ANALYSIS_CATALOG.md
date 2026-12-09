@@ -68,3 +68,17 @@ Only real backend params are accepted; invalid or out-of-range values fall back 
    - `/search`: `robots: { index: false, follow: true }`.
    - `/categories/[...slug]` and `/sections/[slug]`: indexable on canonical page 1 with no filters; `noindex, follow` when filtered (`minPrice`/`maxPrice`/`featured`/`sort !== 'newest'`) or `page > 1`.
    - JSON-LD via `serializeJsonLd()` (`src/lib/seo/json-ld.ts`): `BreadcrumbList` on category/section/product pages; `Product` (`name`, `image`, `sku`, `offers` BDT + `availability`, `aggregateRating` only when `totalReviews > 0`) on product pages.
+
+
+---
+
+## Phase 5 — PDP Reference Alignment Diff (`docs/references/gofullpage-shoppingzonebd-bd-product-womens-premium-flannel-long-blazer-with-side-pockets-HG1650PAW-2026-12-09-06_12_44.png`)
+
+Compared against the live Product Detail page (`src/app/(shop)/products/[slug]/page.tsx`, `src/features/catalog/components/product-purchase-panel.tsx`, `src/features/catalog/components/related-products-section.tsx`):
+
+| Area | Reference Pattern | Current DIANO PDP | Phase 5 Alignment Action (Real Data + Brand Tokens Only) |
+| --- | --- | --- | --- |
+| **SKU Copy Badge** | Inline `Code: <SKU>` with one-click Copy button | Added in Phase 5 Commit `h` | Kept (`data-testid="pdp-sku"` + Copy button with toast feedback). |
+| **Description & Specifications** | Tabbed / scannable section with collapsible `"Show more"` for long descriptions | Side-by-side static prose + `<dl>` | Create `ProductDetailsTabs` (`src/features/catalog/components/product-details-tabs.tsx`) with accessible `tablist` (`Description`, `Specifications` when real specs exist, plus jump link to `#reviews`) and `"Show more / Show less"` toggle when sanitized HTML exceeds 420 chars. |
+| **Sticky Mobile Purchase Bar** | Price + primary CTA reachable while scrolling on mobile | None | Add a lightweight `lg:hidden` sticky mobile bar inside `ProductPurchasePanel` docked above the mobile bottom nav (`bottom-16`), showing selected variant `PriceText` + honest disabled `"Add to cart — Available soon"` button (no duplicate quantity stepper). |
+| **Omitted Blocks (GAPs)** | Size chart modal, WhatsApp order button, delivery charge estimator widget | Omitted | **Remain omitted** (no backend size-chart or WhatsApp CTA fields); checkout/shipping estimator arrives in Phase 6. |

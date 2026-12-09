@@ -57,3 +57,17 @@ Audited all `text-primary`, `bg-primary`, and `text-primary-foreground` usages a
 | `text-primary` on `bg-background` | `#146b45` on `#f2faf6` | **6.07:1** | `#1dbf7a` on `#0b1612` | **8.21:1** | **PASS (AA/AAA)** |
 | `text-white` on `bg-forest` | `#ffffff` on `#146b45` | **6.40:1** | `#ffffff` on `#146b45` | **6.40:1** | **PASS (AA)** |
 | `text-forest dark:text-primary` on `bg-card` | `#146b45` on `#ffffff` | **6.40:1** | `#1dbf7a` on `#11221d` | **7.02:1** | **PASS (AA/AAA)** |
+
+
+---
+
+## Phase 5 — Reference Alignment Diff (`docs/references/gofullpage-shoppingzonebd-bd-2026-12-07-12_07_41.png`)
+
+Compared against the live Home storefront (`src/app/(shop)/page.tsx`, `src/components/shared/section-header.tsx`, `src/components/shared/product-card.tsx`, `src/features/home/components/home-product-row.tsx`):
+
+| Area | Reference Pattern | Current DIANO Home | Phase 5 Alignment Action (Real Data + Brand Tokens Only) |
+| --- | --- | --- | --- |
+| **Section Header** | Bold left title with subtle brand accent rule + bordered pill `"View All"` button on right | Plain title + bare text link | Add subtle `h-0.5 w-10 bg-primary` brand accent bar under title and crisp bordered pill `"View all"` link (`border-border hover:border-primary hover:bg-mint/60`) in `SectionHeader`. |
+| **Product Card Rhythm** | Clean card border, subtle lift on hover, consistent bottom action bar | Card with inline right-aligned action next to price | Upgrade `ProductCard` with a crisp `hover:border-primary/40 hover:shadow-md` lift, clean price row, and dedicated bottom action row (`border-t border-border/60 pt-2.5`) when `quickAddSlot` is provided so `"View details"` spans cleanly across cards. |
+| **Dynamic Ordered Sections, Streaming, LCP, Skeletons** | Stacked horizontal rows | Independent `SectionBoundary` + `ProductRowSkeleton` + `LazyOnView` + LCP priority on Hero slide 0 | **Preserved 100%** (no regressions to streaming, CLS, or LCP). |
+| **Omitted Blocks (GAPs)** | Brands strip, testimonials, outlets, app download, newsletter | Omitted | **Remain omitted** (`GAP-C14`..`GAP-C18`); no hardcoded or fake blocks. |
