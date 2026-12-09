@@ -122,7 +122,7 @@ export default async function CategoryPage({
             sizes="(max-width: 768px) 100vw, 1280px"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0e221b]/80 via-[#0e221b]/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-scrim/80 via-scrim/40 to-transparent" />
           <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-10">
             <p className="font-display text-xl font-extrabold text-white sm:text-2xl">
               {topBanner.title}

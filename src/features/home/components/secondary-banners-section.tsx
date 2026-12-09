@@ -40,7 +40,7 @@ export async function SecondaryBannersSection() {
                 sizes={banners.length === 1 ? '(max-width: 768px) 100vw, 1280px' : '(max-width: 768px) 100vw, 50vw'}
                 className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0e221b]/80 via-[#0e221b]/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-scrim/80 via-scrim/40 to-transparent" />
               <div className="absolute inset-0 flex flex-col justify-center p-6 sm:p-8">
                 <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
                   {banner.title}

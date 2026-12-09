@@ -96,7 +96,7 @@ export function HeroCarousel({ banners }: HeroCarouselProps) {
                   />
 
                   {/* Scrim ensures WCAG AA text contrast in both light and dark modes */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0e221b]/85 via-[#0e221b]/45 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-scrim/85 via-scrim/45 to-transparent" />
 
                   <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-10 lg:px-14">
                     <div className="max-w-lg space-y-2 sm:space-y-3">

@@ -1,57 +1,66 @@
+/* ============================================================================
+ * BRAND — EDIT HERE (Change DIANO's entire light & dark palette in ONE place)
+ * After editing, run: `npm run check:contrast` to verify WCAG AA compliance.
+ * ============================================================================ */
 :root {
-  /* DIANO Brand Foundation — Light */
-  --background: #f2faf6;
-  --foreground: #172d26;
+  --brand-primary: #146b45;
+  --brand-secondary: #dcefe3;
+  --brand-accent: #1dbf7a;
+
+  /* Derived Light Surfaces */
+  --background: color-mix(in srgb, var(--brand-secondary) 38%, #ffffff);
+  --foreground: color-mix(in srgb, var(--brand-primary) 28%, #0d1915);
   --card: #ffffff;
-  --card-foreground: #172d26;
+  --card-foreground: var(--foreground);
   --popover: #ffffff;
-  --popover-foreground: #172d26;
+  --popover-foreground: var(--foreground);
 
-  /* Brand Primary & Mint Accents (WCAG AA >= 4.5:1 with white & mint bg) */
-  --primary: #146b45;
+  /* Derived Brand Semantic Tokens — Light */
+  --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --primary-deep: #146b45;
-  --mint: #dcefe3;
-  --mint-foreground: #146b45;
+  --primary-deep: color-mix(in srgb, var(--brand-primary) 92%, #000000);
+  --mint: var(--brand-secondary);
+  --mint-foreground: color-mix(in srgb, var(--brand-primary) 88%, #000000);
+  --scrim: color-mix(in srgb, var(--brand-primary) 35%, #06120d);
 
-  --secondary: #dcefe3;
-  --secondary-foreground: #146b45;
-  --muted: #e6f2ec;
-  --muted-foreground: #5a7066;
-  --accent: #dcefe3;
-  --accent-foreground: #146b45;
+  --secondary: color-mix(in srgb, var(--brand-secondary) 72%, #ffffff);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--brand-secondary) 55%, #ffffff);
+  --muted-foreground: color-mix(in srgb, var(--brand-primary) 24%, #44534d);
+  --accent: var(--brand-secondary);
+  --accent-foreground: var(--foreground);
+
+  /* Status & Feedback */
+  --destructive: #c92a2a;
+  --destructive-foreground: #ffffff;
+  --success: var(--brand-primary);
+  --warning: #b45309;
 
   /* Borders & Inputs */
-  --border: #d5e6dc;
-  --input: #d5e6dc;
-  --ring: #15965f;
-  --radius: 0.6875rem;
+  --border: color-mix(in srgb, var(--brand-primary) 16%, #e2ebe6);
+  --input: color-mix(in srgb, var(--brand-primary) 20%, #d8e5de);
+  --ring: var(--brand-primary);
 
-  /* Storefront Soft Pastels */
-  --pastel-lavender: #f0e7ff;
-  --pastel-lavender-foreground: #5b21b6;
-  --pastel-sky: #e2f3fc;
-  --pastel-sky-foreground: #075985;
-  --pastel-peach: #fff0e7;
-  --pastel-peach-foreground: #9a3412;
-  --pastel-softgreen: #e7f8ec;
-  --pastel-softgreen-foreground: #146b45;
+  /* Storefront Soft Pastels (derived gently from brand + editorial accents) */
+  --pastel-lavender: #ede7f6;
+  --pastel-lavender-foreground: #3c2a6e;
+  --pastel-sky: #e3f2fd;
+  --pastel-sky-foreground: #12456e;
+  --pastel-peach: #ffede4;
+  --pastel-peach-foreground: #7a3110;
+  --pastel-softgreen: color-mix(in srgb, var(--brand-secondary) 85%, #ffffff);
+  --pastel-softgreen-foreground: var(--mint-foreground);
 
-  /* Semantics */
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --warning: #d97706;
-  --warning-foreground: #ffffff;
-  --success: #15965f;
-  --success-foreground: #ffffff;
-
-  /* Elevation, Z-Index & Motion Scale */
-  --shadow-card: 0 1px 2px rgba(23, 45, 38, 0.05), 0 4px 12px rgba(23, 45, 38, 0.04);
-  --shadow-elevated: 0 10px 30px rgba(23, 45, 38, 0.12);
-  --z-header: 40;
+  /* Radii, Shadows, Z-Index, Motion & Typography */
+  --radius: 0.75rem;
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--brand-primary) 8%, transparent);
+  --shadow-md: 0 6px 20px color-mix(in srgb, var(--brand-primary) 10%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--brand-primary) 14%, transparent);
+  --z-dropdown: 30;
+  --z-sticky: 40;
   --z-drawer: 50;
   --z-modal: 60;
-  --z-toast: 70;
+  --z-tooltip: 70;
   --duration-fast: 150ms;
   --duration-normal: 250ms;
   --duration-slow: 400ms;
@@ -59,32 +68,39 @@
 }
 
 .dark {
-  /* DIANO Deliberate Deep Forest Palette — Dark */
-  --background: #0b1612;
-  --foreground: #eaf4f0;
-  --card: #11221d;
-  --card-foreground: #eaf4f0;
-  --popover: #11221d;
-  --popover-foreground: #eaf4f0;
+  /* Derived Dark Surfaces */
+  --background: color-mix(in srgb, var(--brand-primary) 14%, #080f0c);
+  --foreground: color-mix(in srgb, var(--brand-secondary) 45%, #f0f6f3);
+  --card: color-mix(in srgb, var(--brand-primary) 20%, #0d1814);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
 
-  /* Brand Primary & Mint Accents — Dark */
-  --primary: #1dbf7a;
-  --primary-foreground: #07130f;
-  --primary-deep: #146b45;
-  --mint: #18342b;
-  --mint-foreground: #bfead3;
+  /* Derived Brand Semantic Tokens — Dark */
+  --primary: var(--brand-accent);
+  --primary-foreground: color-mix(in srgb, var(--brand-primary) 30%, #050b08);
+  --primary-deep: var(--brand-primary);
+  --mint: color-mix(in srgb, var(--brand-primary) 32%, #0d1c16);
+  --mint-foreground: color-mix(in srgb, var(--brand-secondary) 75%, #ffffff);
+  --scrim: color-mix(in srgb, var(--brand-primary) 25%, #040a07);
 
-  --secondary: #18342b;
-  --secondary-foreground: #d8f1e4;
-  --muted: #162c24;
-  --muted-foreground: #8da49a;
-  --accent: #18342b;
-  --accent-foreground: #d8f1e4;
+  --secondary: color-mix(in srgb, var(--brand-primary) 30%, #0e1c17);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--brand-primary) 24%, #0f1d18);
+  --muted-foreground: color-mix(in srgb, var(--brand-secondary) 42%, #7f948b);
+  --accent: var(--mint);
+  --accent-foreground: var(--foreground);
 
   /* Borders & Inputs — Dark */
-  --border: #1e3d33;
-  --input: #1e3d33;
-  --ring: #1dbf7a;
+  --border: color-mix(in srgb, var(--brand-primary) 34%, #152922);
+  --input: color-mix(in srgb, var(--brand-primary) 38%, #152922);
+  --ring: var(--brand-accent);
+
+  /* Status & Feedback — Dark */
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --success: var(--brand-accent);
+  --warning: #f59e0b;
 
   /* Storefront Soft Pastels — Dark */
   --pastel-lavender: #251d38;
@@ -93,18 +109,11 @@
   --pastel-sky-foreground: #7dd3fc;
   --pastel-peach: #352117;
   --pastel-peach-foreground: #fdba74;
-  --pastel-softgreen: #143326;
-  --pastel-softgreen-foreground: #86efac;
+  --pastel-softgreen: var(--mint);
+  --pastel-softgreen-foreground: var(--mint-foreground);
 
-  /* Semantics — Dark */
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --warning: #f59e0b;
-  --warning-foreground: #0b1612;
-  --success: #1dbf7a;
-  --success-foreground: #07130f;
-
-  /* Elevation — Dark */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28);
-  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
+  /* Shadows — Dark */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
 }
