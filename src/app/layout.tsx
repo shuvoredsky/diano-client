@@ -5,6 +5,7 @@ import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { StoreProvider } from '@/providers/store-provider';
 import { QueryProvider } from '@/providers/query-provider';
+import { AuthProvider } from '@/features/auth/components/auth-provider';
 import { SITE_CONFIG } from '@/config/site';
 import './globals.css';
 
@@ -44,8 +45,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <StoreProvider>
             <QueryProvider>
-              {children}
-              <Toaster richColors position="top-right" />
+              <AuthProvider>
+                {children}
+                <Toaster richColors position="top-right" />
+              </AuthProvider>
             </QueryProvider>
           </StoreProvider>
         </ThemeProvider>

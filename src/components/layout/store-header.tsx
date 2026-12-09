@@ -9,6 +9,7 @@ import { Heart, Menu, PackageSearch, Search, ShoppingBag, User } from 'lucide-re
 import type { CategoryNode, PublicSiteConfig } from '@/lib/api/shell-data';
 import { isSafeUrl } from '@/lib/validations/link-safety';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
+import { useAuth } from '@/features/auth/components/auth-provider';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +40,7 @@ export function StoreHeader({
   wishlistCount = 0,
 }: StoreHeaderProps) {
   const router = useRouter();
+  const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
@@ -197,8 +199,7 @@ export function StoreHeader({
           </Link>
 
           <Link
-            href="/wishlist"
-            prefetch={false}
+            href="/account/wishlist"
             aria-label={`Wishlist (${wishlistCount} items)`}
             className="relative hidden h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest sm:inline-flex"
           >
@@ -237,10 +238,38 @@ export function StoreHeader({
             >
               <User className="h-5 w-5" aria-hidden="true" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem render={<Link href="/login" prefetch={false} />}>Sign in</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/register" prefetch={false} />}>Create account</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/track-order" />}>Track order</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-48">
+              {isAuthenticated && user ? (
+                <>
+                  <DropdownMenuItem render={<Link href="/account" />}>
+                    {user.name} (Account)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/account/orders" />}>
+                    My Orders
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/account/wishlist" />}>
+                    Wishlist
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      await logout();
+                      router.push('/');
+                    }}
+                  >
+                    Sign out
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <>
+                  <DropdownMenuItem render={<Link href="/login" />}>Sign in</DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/register" />}>
+                    Create account
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/track-order" />}>
+                    Track order
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
