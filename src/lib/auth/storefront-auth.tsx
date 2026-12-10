@@ -90,6 +90,28 @@ function consumeStorefrontGuestIntent(): string | null {
 }
 
 let inflightBootstrap: Promise<StorefrontUser | null> | null = null;
+let cartMergedThisSession = false;
+
+async function mergeGuestCartOnce(): Promise<void> {
+  if (cartMergedThisSession) return;
+  const token = getAccessToken();
+  if (!token) return;
+  cartMergedThisSession = true;
+  try {
+    await fetch('/api/proxy/cart/merge', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({}),
+    });
+  } catch {
+    // Non-fatal: do not lose user session or cart on merge failure
+    cartMergedThisSession = false;
+  }
+}
 
 async function bootstrapStorefrontSession(): Promise<StorefrontUser | null> {
   if (inflightBootstrap) return inflightBootstrap;
@@ -183,9 +205,17 @@ export function StorefrontAuthProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) return;
       const json = (await res.json()) as {
-        data?: { cart?: { itemCount?: number; items?: Array<{ quantity?: number }> }; itemCount?: number };
+        data?: {
+          cart?: {
+            totals?: { totalItems?: number };
+            itemCount?: number;
+            items?: Array<{ quantity?: number }>;
+          };
+          itemCount?: number;
+        };
       };
       const count =
+        json.data?.cart?.totals?.totalItems ??
         json.data?.cart?.itemCount ??
         json.data?.itemCount ??
         (json.data?.cart?.items ?? []).reduce((sum, i) => sum + (i.quantity ?? 0), 0);
@@ -217,9 +247,12 @@ export function StorefrontAuthProvider({ children }: { children: ReactNode }) {
           }
         }
         void loadWishlist();
+        await mergeGuestCartOnce();
+        void refreshCartCount();
       } else {
         setUser(null);
         setStatus('anonymous');
+        void refreshCartCount();
       }
     });
 
@@ -241,7 +274,7 @@ export function StorefrontAuthProvider({ children }: { children: ReactNode }) {
       channelRef.current?.close();
       channelRef.current = null;
     };
-  }, [loadWishlist]);
+  }, [loadWishlist, refreshCartCount]);
 
   const logout = useCallback(async () => {
     try {

@@ -5,16 +5,23 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Heart, Menu, PackageSearch, Search, ShoppingBag, User } from 'lucide-react';
+import { Heart, Menu, PackageSearch, Search, ShoppingBag } from 'lucide-react';
 import type { CategoryNode, PublicSiteConfig } from '@/lib/api/shell-data';
 import { isSafeUrl } from '@/lib/validations/link-safety';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
+import { OPEN_MINI_CART_EVENT } from '@/components/shared/add-to-cart-button';
 import { useStorefrontAuth } from '@/lib/auth/storefront-auth';
+import { AccountMenuDropdown } from './account-menu-dropdown';
 import { CategoryMegaMenu } from './category-mega-menu';
 import { cn } from '@/lib/utils';
 
 const MobileCategoryDrawer = dynamic(
   () => import('./mobile-category-drawer').then((mod) => mod.MobileCategoryDrawer),
+  { ssr: false }
+);
+
+const MiniCartDrawer = dynamic(
+  () => import('@/features/cart/components/mini-cart-drawer').then((mod) => mod.MiniCartDrawer),
   { ssr: false }
 );
 
@@ -34,37 +41,21 @@ export function StoreHeader({
   wishlistCount,
 }: StoreHeaderProps) {
   const router = useRouter();
-  const {
-    user,
-    isAuthenticated,
-    logout,
-    wishlistCount: liveWishlistCount,
-    cartCount: liveCartCount,
-  } = useStorefrontAuth();
+  const { wishlistCount: liveWishlistCount, cartCount: liveCartCount } = useStorefrontAuth();
   const resolvedCartCount = cartCount ?? liveCartCount;
   const resolvedWishlistCount = wishlistCount ?? liveWishlistCount;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const accountMenuRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState('');
+  const [miniCartOpen, setMiniCartOpen] = useState(false);
 
   useEffect(() => {
-    if (!accountMenuOpen) return;
-    function onPointerDown(e: MouseEvent) {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
-        setAccountMenuOpen(false);
-      }
+    function onOpenMiniCart() {
+      setMiniCartOpen(true);
     }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setAccountMenuOpen(false);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [accountMenuOpen]);
+    window.addEventListener(OPEN_MINI_CART_EVENT, onOpenMiniCart);
+    return () => window.removeEventListener(OPEN_MINI_CART_EVENT, onOpenMiniCart);
+  }, []);
+
+  const [query, setQuery] = useState('');
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const lastScrollY = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -236,11 +227,12 @@ export function StoreHeader({
             ) : null}
           </Link>
 
-          <Link
-            href="/cart"
-            prefetch={false}
+          <button
+            type="button"
+            onClick={() => setMiniCartOpen(true)}
             aria-label={`Cart (${resolvedCartCount} items)`}
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
+            data-testid="header-cart-trigger"
+            className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
           >
             <ShoppingBag className="h-5 w-5" aria-hidden="true" />
             {resolvedCartCount > 0 ? (
@@ -251,94 +243,9 @@ export function StoreHeader({
                 {resolvedCartCount}
               </span>
             ) : null}
-          </Link>
+          </button>
 
-          <div ref={accountMenuRef} className="relative hidden sm:block">
-            <button
-              type="button"
-              aria-label="Account menu"
-              aria-haspopup="menu"
-              aria-expanded={accountMenuOpen}
-              onClick={() => setAccountMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
-            >
-              <User className="h-5 w-5" aria-hidden="true" />
-            </button>
-            {accountMenuOpen ? (
-              <div
-                role="menu"
-                className="absolute right-0 mt-1.5 w-48 rounded-xl border border-border bg-popover p-1.5 text-sm shadow-lg"
-              >
-                {isAuthenticated && user ? (
-                  <>
-                    <Link
-                      href="/account"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 font-medium text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      {user.name} (Account)
-                    </Link>
-                    <Link
-                      href="/account/orders"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      My Orders
-                    </Link>
-                    <Link
-                      href="/account/wishlist"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      Wishlist
-                    </Link>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={async () => {
-                        setAccountMenuOpen(false);
-                        await logout();
-                        router.push('/');
-                      }}
-                      className="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-destructive hover:bg-destructive/10"
-                    >
-                      Sign out
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 font-medium text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      Sign in
-                    </Link>
-                    <Link
-                      href="/register"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      Create account
-                    </Link>
-                    <Link
-                      href="/track-order"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
-                    >
-                      Track order
-                    </Link>
-                  </>
-                )}
-              </div>
-            ) : null}
-          </div>
+          <AccountMenuDropdown />
 
           <ThemeToggle />
         </div>
@@ -355,6 +262,11 @@ export function StoreHeader({
           categories={categories}
           storeName={storeName}
         />
+      ) : null}
+
+      {/* Mini cart drawer (lazy-loaded on first open) */}
+      {miniCartOpen ? (
+        <MiniCartDrawer open={miniCartOpen} onOpenChange={setMiniCartOpen} />
       ) : null}
     </header>
   );

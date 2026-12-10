@@ -1,15 +1,37 @@
 'use client';
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Heart, ShoppingBag, Trash2 } from 'lucide-react';
-import { useToggleWishlistMutation, useWishlistQuery } from '@/hooks/use-wishlist';
+import { toast } from 'sonner';
+import { api } from '@/lib/api/browser-client';
+import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import { isApiClientError } from '@/lib/api/api-error';
+import {
+  useToggleWishlistMutation,
+  useWishlistQuery,
+  WISHLIST_QUERY_KEY,
+} from '@/hooks/use-wishlist';
 import { EmptyState } from '@/components/shared/empty-state';
 import { MoneyText } from '@/components/shared/money-text';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AccountWishlistPage() {
+  const queryClient = useQueryClient();
   const wishlistQuery = useWishlistQuery(true);
   const toggleMutation = useToggleWishlistMutation();
+  const moveToCartMutation = useMutation({
+    mutationFn: (variantId: string) =>
+      api.post(API_ENDPOINTS.WISHLIST.MOVE_TO_CART(variantId), {}),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: WISHLIST_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['cart'] });
+      toast.success('Moved item to your cart');
+    },
+    onError: (err) => {
+      toast.error(isApiClientError(err) ? err.message : 'Unable to move item to cart');
+    },
+  });
 
   if (wishlistQuery.isLoading) {
     return (
@@ -63,12 +85,13 @@ export default function AccountWishlistPage() {
               <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                 <button
                   type="button"
-                  disabled
-                  title="Move to cart opens in Phase 6"
-                  className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-forest px-3 text-xs font-semibold text-white opacity-55"
+                  disabled={!item.isAvailable || moveToCartMutation.isPending}
+                  onClick={() => moveToCartMutation.mutate(item.variantId)}
+                  data-testid={`wishlist-move-to-cart-${item.variantId}`}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Move to cart (Soon)</span>
+                  <span>{item.isAvailable ? 'Move to cart' : 'Out of Stock'}</span>
                 </button>
 
                 <button

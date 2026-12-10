@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, CheckCircle2, Copy, ShoppingBag, Truck, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Truck, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { AddToCartButton } from '@/components/shared/add-to-cart-button';
 import { PriceText } from '@/components/shared/price-text';
 import { QuantityStepper } from '@/components/shared/quantity-stepper';
 import { WishlistToggleButton } from '@/components/shared/wishlist-toggle-button';
@@ -224,16 +225,14 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
           onChange={setQuantity}
         />
 
-        <button
-          type="button"
-          disabled
-          title="Cart checkout opens in Phase 6"
-          data-testid="pdp-add-to-cart"
-          className="inline-flex h-11 flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-forest px-5 text-sm font-semibold text-white opacity-60"
-        >
-          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-          <span>{inStock ? 'Add to cart — Available soon' : 'Out of Stock'}</span>
-        </button>
+        <AddToCartButton
+          variantId={activeVariant?.id}
+          quantity={quantity}
+          inStock={inStock}
+          label="Add to cart"
+          size="md"
+          testId="pdp-add-to-cart"
+        />
 
         <WishlistToggleButton
           variantId={activeVariant?.id}
@@ -255,15 +254,16 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
             <p className="truncate text-xs text-muted-foreground">{product.name}</p>
             <PriceText price={displayPrice} compareAtPrice={displayCompareAt} size="sm" />
           </div>
-          <button
-            type="button"
-            disabled
-            title="Cart checkout opens in Phase 6"
-            className="inline-flex h-10 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground opacity-65"
-          >
-            <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{inStock ? 'Available soon' : 'Out of Stock'}</span>
-          </button>
+          <div className="w-40 shrink-0">
+            <AddToCartButton
+              variantId={activeVariant?.id}
+              quantity={quantity}
+              inStock={inStock}
+              label="Add to cart"
+              size="sm"
+              className="h-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-primary dark:text-primary-foreground"
+            />
+          </div>
         </div>
       </div>
     </div>
