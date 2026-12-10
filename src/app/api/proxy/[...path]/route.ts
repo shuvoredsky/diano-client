@@ -34,16 +34,17 @@ const ALLOWED_PREFIXES = [
   'auth/login-history',
 ] as const;
 
+const MAX_BODY_BYTES = 1_048_576; // 1 MB cap for JSON storefront payloads
+
 const FORWARDED_REQUEST_HEADERS = [
   'authorization',
   'content-type',
   'accept',
   'idempotency-key',
-  'x-cart-token',
-  'x-checkout-secret',
-  'x-guest-token',
   'x-request-id',
 ] as const;
+
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
 const FIRST_PARTY_COOKIES = ['diano_cart_token', 'diano_checkout_secret'] as const;
 
@@ -133,6 +134,13 @@ async function handleProxy(
   const segments = path ?? [];
   const joinedPath = segments.join('/');
 
+  if (!ALLOWED_METHODS.has(request.method)) {
+    return NextResponse.json(
+      { success: false, statusCode: 405, message: `Method ${request.method} not allowed` },
+      { status: 405 }
+    );
+  }
+
   if (!isAllowedPath(segments)) {
     return NextResponse.json(
       { success: false, statusCode: 404, message: 'Unsupported storefront proxy endpoint' },
@@ -152,10 +160,18 @@ async function handleProxy(
   const upstreamHeaders = new Headers();
   for (const headerName of FORWARDED_REQUEST_HEADERS) {
     const val = request.headers.get(headerName);
-    if (val) upstreamHeaders.set(headerName, val);
+    if (val) {
+      if (/[\r\n]/.test(val)) {
+        return NextResponse.json(
+          { success: false, statusCode: 400, message: 'Invalid header value' },
+          { status: 400 }
+        );
+      }
+      upstreamHeaders.set(headerName, val);
+    }
   }
 
-  // Forward first-party guest cookies to diano-server
+  // Forward first-party HttpOnly guest cookies to diano-server (never trust client-sent guest headers)
   const cookiePairs: string[] = [];
   for (const name of FIRST_PARTY_COOKIES) {
     const val = request.cookies.get(name)?.value;
@@ -165,34 +181,42 @@ async function handleProxy(
     upstreamHeaders.set('cookie', cookiePairs.join('; '));
   }
 
-  // GAP-C28 bridge: forward HttpOnly guest cookie as x-guest-token for payment endpoints
+  // GAP-C28 bridge: ONLY on /payments/*, derive x-guest-token strictly from HttpOnly cookie
   const checkoutSecretCookie = request.cookies.get('diano_checkout_secret')?.value;
   const cartTokenCookie = request.cookies.get('diano_cart_token')?.value;
-  if (joinedPath.startsWith('payments/') && !upstreamHeaders.has('x-guest-token')) {
+  if (joinedPath.startsWith('payments/')) {
     const guestVal = checkoutSecretCookie || cartTokenCookie;
     if (guestVal) upstreamHeaders.set('x-guest-token', guestVal);
   }
 
   const userAgent = request.headers.get('user-agent');
-  if (userAgent) upstreamHeaders.set('user-agent', userAgent);
+  if (userAgent && !/[\r\n]/.test(userAgent)) upstreamHeaders.set('user-agent', userAgent);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   let body: BodyInit | undefined = hasBody ? await request.arrayBuffer() : undefined;
 
-  // GAP-C27 bridge: inject guestSecretToken from HttpOnly cookie on POST /orders when absent
+  if (body instanceof ArrayBuffer && body.byteLength > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { success: false, statusCode: 413, message: 'Request payload too large' },
+      { status: 413 }
+    );
+  }
+
+  // GAP-C27 bridge: ONLY on POST /orders, overwrite/strip client-sent guestSecretToken with HttpOnly cookie
   if (
     joinedPath === 'orders' &&
     request.method === 'POST' &&
-    checkoutSecretCookie &&
     body instanceof ArrayBuffer &&
     body.byteLength > 0
   ) {
     try {
       const parsed = JSON.parse(new TextDecoder().decode(body)) as Record<string, unknown>;
-      if (!parsed.guestSecretToken) {
+      if (checkoutSecretCookie) {
         parsed.guestSecretToken = checkoutSecretCookie;
-        body = JSON.stringify(parsed);
+      } else {
+        delete parsed.guestSecretToken;
       }
+      body = JSON.stringify(parsed);
     } catch {
       // Leave non-JSON body untouched
     }
@@ -212,7 +236,8 @@ async function handleProxy(
     headers: { 'content-type': responseContentType },
   });
 
-  for (const exposed of ['x-request-id', 'x-cart-token', 'x-checkout-secret', 'content-disposition']) {
+  // Never reflect guest secret headers back to JS — only expose safe response metadata
+  for (const exposed of ['x-request-id', 'content-disposition']) {
     const val = upstreamRes.headers.get(exposed);
     if (val) nextRes.headers.set(exposed, val);
   }

@@ -125,13 +125,14 @@ describe('Same-Origin API Proxy (/api/proxy/[...path])', () => {
     expect(res.status).toBe(200);
   });
 
-  it('forwards Idempotency-Key + guest cart/checkout headers and strips hop-by-hop headers', async () => {
+  it('forwards Idempotency-Key, strips spoofed client guest headers & hop-by-hop headers, and never reflects guest secret headers', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ success: true, data: { id: 'ord-1' } }), {
         status: 201,
         headers: {
           'content-type': 'application/json',
           'x-cart-token': 'cart-tok-1',
+          'x-checkout-secret': 'chk-sec-1',
           'set-cookie': 'diano_cart_token=cart-tok-1; HttpOnly; Path=/',
         },
       })
@@ -144,32 +145,38 @@ describe('Same-Origin API Proxy (/api/proxy/[...path])', () => {
           origin: 'http://localhost:3000',
           'content-type': 'application/json',
           'idempotency-key': 'idem-key-123',
-          'x-cart-token': 'cart-tok-1',
-          'x-checkout-secret': 'chk-sec-1',
-          'x-guest-token': 'guest-tok-1',
+          'x-cart-token': 'spoofed-cart',
+          'x-checkout-secret': 'spoofed-secret',
+          'x-guest-token': 'spoofed-guest',
           connection: 'keep-alive',
           'keep-alive': 'timeout=5',
           'transfer-encoding': 'chunked',
         },
-        body: JSON.stringify({ checkoutSessionId: 'sess-1' }),
+        body: JSON.stringify({ checkoutSessionId: 'sess-1', guestSecretToken: 'spoofed-body-secret' }),
       }),
       { params: Promise.resolve({ path: ['orders'] }) }
     );
 
     expect(res.status).toBe(201);
-    expect(res.headers.get('x-cart-token')).toBe('cart-tok-1');
+    expect(res.headers.get('x-cart-token')).toBeNull();
+    expect(res.headers.get('x-checkout-secret')).toBeNull();
 
     const forwardedHeaders = fetchMock.mock.calls[0]?.[1]?.headers as Headers;
     expect(forwardedHeaders.get('idempotency-key')).toBe('idem-key-123');
-    expect(forwardedHeaders.get('x-cart-token')).toBe('cart-tok-1');
-    expect(forwardedHeaders.get('x-checkout-secret')).toBe('chk-sec-1');
-    expect(forwardedHeaders.get('x-guest-token')).toBe('guest-tok-1');
+    expect(forwardedHeaders.get('x-cart-token')).toBeNull();
+    expect(forwardedHeaders.get('x-checkout-secret')).toBeNull();
+    expect(forwardedHeaders.get('x-guest-token')).toBeNull();
     expect(forwardedHeaders.get('connection')).toBeNull();
     expect(forwardedHeaders.get('keep-alive')).toBeNull();
     expect(forwardedHeaders.get('transfer-encoding')).toBeNull();
+
+    // Without a cookie, client-sent guestSecretToken is stripped from POST /orders body
+    const forwardedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}')) as Record<string, unknown>;
+    expect(forwardedBody.guestSecretToken).toBeUndefined();
   });
 
-  it('bridges HttpOnly diano_checkout_secret into POST /orders body (GAP-C27) and GET /payments/:id/status x-guest-token (GAP-C28)', async () => {
+  it('overwrites client-sent guestSecretToken and x-guest-token with HttpOnly cookie ONLY on POST /orders and /payments/*, and rejects oversized payloads', async () => {
+    // 1. POST /orders overwrites spoofed guestSecretToken with HttpOnly cookie
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ success: true, data: { id: 'ord-2' } }), {
         status: 201,
@@ -183,17 +190,18 @@ describe('Same-Origin API Proxy (/api/proxy/[...path])', () => {
           origin: 'http://localhost:3000',
           'content-type': 'application/json',
           'idempotency-key': 'idem-2',
-          cookie: 'diano_checkout_secret=secret-from-cookie',
+          cookie: 'diano_checkout_secret=real-cookie-secret',
         },
-        body: JSON.stringify({ checkoutSessionId: 'chk-1' }),
+        body: JSON.stringify({ checkoutSessionId: 'chk-1', guestSecretToken: 'attacker-secret' }),
       }),
       { params: Promise.resolve({ path: ['orders'] }) }
     );
-    const forwardedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}')) as {
+    const ordersBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}')) as {
       guestSecretToken?: string;
     };
-    expect(forwardedBody.guestSecretToken).toBe('secret-from-cookie');
+    expect(ordersBody.guestSecretToken).toBe('real-cookie-secret');
 
+    // 2. GET /payments/:id/status overwrites spoofed x-guest-token with HttpOnly cookie
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ success: true, data: { paymentStatus: 'PAID' } }), {
         status: 200,
@@ -203,12 +211,44 @@ describe('Same-Origin API Proxy (/api/proxy/[...path])', () => {
     await GET(
       makeRequest('payments/ord-2/status', {
         method: 'GET',
-        headers: { cookie: 'diano_checkout_secret=secret-from-cookie' },
+        headers: {
+          'x-guest-token': 'attacker-header',
+          cookie: 'diano_checkout_secret=real-cookie-secret',
+        },
       }),
       { params: Promise.resolve({ path: ['payments', 'ord-2', 'status'] }) }
     );
     const statusHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Headers;
-    expect(statusHeaders.get('x-guest-token')).toBe('secret-from-cookie');
+    expect(statusHeaders.get('x-guest-token')).toBe('real-cookie-secret');
+
+    // 3. Non-payment/non-order paths NEVER receive bridged x-guest-token
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await GET(
+      makeRequest('products', {
+        method: 'GET',
+        headers: { cookie: 'diano_checkout_secret=real-cookie-secret' },
+      }),
+      { params: Promise.resolve({ path: ['products'] }) }
+    );
+    const prodHeaders = fetchMock.mock.calls[2]?.[1]?.headers as Headers;
+    expect(prodHeaders.get('x-guest-token')).toBeNull();
+
+    // 4. Oversized payload (>1MB) rejected with 413
+    const hugeBody = 'x'.repeat(1_048_600);
+    const res413 = await POST(
+      makeRequest('orders', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000', 'content-type': 'application/json' },
+        body: hugeBody,
+      }),
+      { params: Promise.resolve({ path: ['orders'] }) }
+    );
+    expect(res413.status).toBe(413);
   });
 
   it('enforces Set-Cookie scope (Path=/api/proxy, HttpOnly, Secure in prod) and never relays refresh cookie', async () => {
