@@ -135,8 +135,7 @@ export function MobileCategoryDrawer({
               </li>
               <li>
                 <Link
-                  href="/wishlist"
-                  prefetch={false}
+                  href="/account/wishlist"
                   onClick={close}
                   className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium text-foreground hover:bg-mint hover:text-forest"
                 >
@@ -147,7 +146,6 @@ export function MobileCategoryDrawer({
               <li>
                 <Link
                   href="/cart"
-                  prefetch={false}
                   onClick={close}
                   className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium text-foreground hover:bg-mint hover:text-forest"
                 >
@@ -158,7 +156,6 @@ export function MobileCategoryDrawer({
               <li>
                 <Link
                   href="/login"
-                  prefetch={false}
                   onClick={close}
                   className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium text-foreground hover:bg-mint hover:text-forest"
                 >
