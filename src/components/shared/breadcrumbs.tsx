@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { cn } from '@/lib/utils';
 
 export interface BreadcrumbItem {
@@ -64,7 +65,7 @@ export function Breadcrumbs({
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
     </>

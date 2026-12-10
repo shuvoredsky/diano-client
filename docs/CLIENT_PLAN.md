@@ -487,3 +487,23 @@ Detailed in [`BACKEND_GAPS.md`](./BACKEND_GAPS.md). Top gaps affecting `diano-cl
 - **Payment Trust Rules:** `/payment/result` immediately strips URL query parameters via `window.history.replaceState({}, '', '/payment/result')` and ALWAYS calls `GET /api/proxy/payments/{orderId}/status`. URL `status=success` is never trusted; if the server returns `FAILED`, the UI renders `Payment Failed` with a Retry Payment button (`POST /payments/initiate` + `isAllowedGatewayUrl` HTTPS `*.sslcommerz.com` check).
 - **Guest Order Confirmation (`GAP-C10`):** Non-PII snapshot (`orderId`, `orderNumber`, `paymentMethod`, `paymentStatus`, `orderStatus`, server `totals`, `items`, 30-minute TTL) stored in `sessionStorage` (`diano_order_confirmation`); zero phone/email/street address or tokens stored. Safe fallback directs users to `/track-order` after expiry or refresh in a new session.
 - **Proxy Cookie Bridges (`GAP-C27`, `GAP-C28`):** `/api/proxy/[...path]/route.ts` injects `guestSecretToken` from the HttpOnly `diano_checkout_secret` cookie on `POST /orders` and forwards `x-guest-token` on `/payments/*` requests so guest secrets never touch client JavaScript.
+
+
+---
+
+## Phase 7 Section 7 — Security & Cookie Audit (Appended)
+
+### Cookie Audit Table
+| Cookie Name | Set By | Path | HttpOnly | SameSite | Secure | Purpose / Scope |
+| --- | --- | --- | --- | --- | --- | --- |
+| `refreshToken` (backend name) | `src/app/api/auth/[...action]/route.ts` | `/api/auth` | `true` | `Lax` | `true` in prod | Refresh rotation strictly scoped to `/api/auth/*`; never exposed to JS or `/api/proxy` |
+| `diano_cart_token` | `src/app/api/proxy/[...path]/route.ts` | `/api/proxy` | `true` | `Lax` | `true` in prod | Guest cart identity; first-party cookie; spoofed client headers stripped |
+| `diano_checkout_secret` | `src/app/api/proxy/[...path]/route.ts` | `/api/proxy` | `true` | `Lax` | `true` in prod | Guest checkout & payment status auth; bridged server-side only on `POST /orders` and `/payments/*` |
+
+### Rate-Limiting & Serverless Note
+- Next.js BFF routes (`/api/auth/*`, `/api/proxy/*`) run on serverless/edge instances where in-memory rate limiters do not share state across instances.
+- All authoritative rate limiting (login lockout, `/orders/track`, checkout session creation, OTP/reset) is enforced upstream by `diano-server` (Redis/Express rate limiters). The BFF strictly enforces Origin/Sec-Fetch-Site checks, method allowlists, path allowlists, CRLF rejection, and a 1 MB request body limit (`413`).
+
+### Transitive Dependency Audit (`npm audit --omit=dev`)
+- 3 high-severity transitive advisories reported on `ws` (`GHSA-37g9-w4hg-h9qr`, server-side pong DoS) via `engine.io-client` -> `socket.io-client@4.8.4`.
+- Browser `socket.io-client` uses native browser `WebSocket`, not Node `ws`. We intentionally do NOT run `npm audit fix --force` (which would downgrade `socket.io-client` to `4.2.0`). Monitor upstream `socket.io-client` / `engine.io-client` releases for a non-breaking patch.
