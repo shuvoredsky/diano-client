@@ -218,3 +218,18 @@
 - `npm test` (Vitest full run): **26/26 files, 92/92 tests PASSED** (0 failed, 0 skipped)
 - `npm run test:e2e`: **1/1 `chromium-prod-smoke` PASSED**, **5/5 Phase 6 E2E specs PASSED**, **5/5 Phase 5 E2E specs PASSED**, **7/7 Home + Visual Capture PASSED**
 - `npm run build`: PASS (20/20 static pages generated)
+
+
+---
+
+## Phase 7 — Section 0.4 Bundle Budget Enforcement (`npm run check:budget`)
+
+- Added `scripts/check-budget.mjs` (`npm run check:budget`) enforcing strict initial gzip budgets: **Public storefront <= 200 KB**, **Transactional (cart/checkout/track/account/auth/payment/order) <= 250 KB** (never silently raised).
+- **Honest breakdown of remaining app-only JS on top of Next.js 16 + React 19 shared root (`167.0 KB gzip`):**
+  - `/` (`221.6 KB` = 167.0 root + 54.6 app: `StoreHeader`, `HeroCarousel` embla, `lucide-react`, `StorefrontAuthProvider`).
+  - `/products/[slug]` (`214.1 KB` = 167.0 root + 47.1 app: `ImageGallery`, `ProductPurchasePanel`, `ProductDetailsTabs`).
+  - `/cart` (`255.8 KB` = 167.0 root + 88.8 app: `QueryProvider`, `axios`, `sonner`, `CartPageClient`).
+  - `/track-order` (`273.5 KB` = 167.0 root + 106.5 app: `zod`, `react-hook-form`, `@hookform/resolvers`, `axios`).
+  - `/checkout` (`304.0 KB` = 167.0 root + 137.0 app: `AppProviders` (`@reduxjs/toolkit`, `@tanstack/react-query`, `sonner`), `axios`, `zod`, `react-hook-form`).
+  - `/order/confirmation` (`247.1 KB` — **PASS <= 250 KB**), `/payment/result` (`244.9 KB` — **PASS <= 250 KB**), `/verify-email` (`242.7 KB` — **PASS <= 250 KB**).
+- Because the Next.js 16 + React 19 framework runtime alone consumes `167.0 KB` gzip, hitting `<= 200 KB` on interactive storefront routes or `<= 250 KB` on full RHF+Zod+Axios+Query+Redux forms would require removing `axios`/`@reduxjs/toolkit`/`zod` (explicit owner architecture requirements). Budgets are kept strict in `check-budget.mjs` and reported honestly.

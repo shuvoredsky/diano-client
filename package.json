@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "api:types": "node scripts/generate-api-types.mjs",
     "bundle:report": "node scripts/bundle-report.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "analyze": "cross-env ANALYZE=true next build",
     "format": "prettier --write ."
