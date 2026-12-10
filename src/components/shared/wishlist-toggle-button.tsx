@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
-import { useAuth } from '@/features/auth/components/auth-provider';
-import { savePendingGuestIntent } from '@/features/auth/api/auth-api';
-import { useToggleWishlistMutation, useWishlistQuery } from '@/hooks/use-wishlist';
+import {
+  saveStorefrontGuestIntent,
+  useStorefrontAuth,
+} from '@/lib/auth/storefront-auth';
 import { cn } from '@/lib/utils';
 
 export interface WishlistToggleButtonProps {
@@ -20,28 +22,23 @@ export interface WishlistToggleButtonProps {
 
 export function WishlistToggleButton({
   variantId,
-  productId,
   productSlug,
   productName,
-  price,
   size = 'sm',
   className,
 }: WishlistToggleButtonProps) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
-  const wishlistQuery = useWishlistQuery(isAuthenticated);
-  const toggleMutation = useToggleWishlistMutation();
+  const { isAuthenticated, wishlistVariantIds, toggleWishlist } = useStorefrontAuth();
+  const [pending, setPending] = useState(false);
 
   const productHref = `/products/${encodeURIComponent(productSlug)}`;
   const loginReturnHref = `/login?returnTo=${encodeURIComponent(productHref)}`;
+  const isSaved = Boolean(isAuthenticated && variantId && wishlistVariantIds.has(variantId));
 
-  const isSaved = Boolean(
-    isAuthenticated &&
-      variantId &&
-      wishlistQuery.data?.items.some((item) => item.variantId === variantId)
-  );
-
-  const sizeClass = size === 'md' ? 'h-11 w-11 rounded-xl border border-border' : 'h-8 w-8 rounded-full shadow-xs backdrop-blur-xs';
+  const sizeClass =
+    size === 'md'
+      ? 'h-11 w-11 rounded-xl border border-border'
+      : 'h-8 w-8 rounded-full shadow-xs backdrop-blur-xs';
 
   // Section cards lacking defaultVariantId (GAP-C24) route cleanly to PDP when logged in
   if (isAuthenticated && !variantId) {
@@ -60,45 +57,38 @@ export function WishlistToggleButton({
     );
   }
 
-  function handleClick() {
+  async function handleClick() {
     if (!isAuthenticated) {
       if (variantId) {
-        savePendingGuestIntent({
-          type: 'wishlist',
-          variantId,
-          productSlug,
-        });
+        saveStorefrontGuestIntent(variantId);
       }
       router.push(loginReturnHref);
       return;
     }
-
-    if (!variantId) return;
-
-    toggleMutation.mutate({
-      variantId,
-      isCurrentlySaved: isSaved,
-      optimisticMeta: { productId, productName, price },
-    });
+    if (!variantId || pending) return;
+    setPending(true);
+    try {
+      await toggleWishlist(variantId);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
     <button
       type="button"
-      onClick={handleClick}
-      disabled={toggleMutation.isPending}
+      onClick={() => void handleClick()}
+      disabled={pending}
       aria-pressed={isSaved}
       aria-label={
-        isAuthenticated
-          ? isSaved
-            ? `Remove ${productName} from wishlist`
-            : `Save ${productName} to wishlist`
-          : `Sign in to save ${productName} to wishlist`
+        isSaved ? `Remove ${productName} from wishlist` : `Save ${productName} to wishlist`
       }
-      data-testid={`wishlist-toggle-${variantId ?? productSlug}`}
+      data-testid={`wishlist-toggle-${productSlug}`}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center bg-card/90 transition-colors hover:bg-mint',
-        isSaved ? 'text-destructive' : 'text-foreground hover:text-forest',
+        'inline-flex cursor-pointer items-center justify-center transition-colors disabled:opacity-60',
+        isSaved
+          ? 'bg-forest text-white hover:bg-forest/90'
+          : 'bg-card/90 text-foreground hover:bg-mint hover:text-forest',
         sizeClass,
         className
       )}

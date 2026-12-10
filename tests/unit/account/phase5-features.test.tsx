@@ -32,10 +32,25 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/features/auth/components/auth-provider', () => ({
   useAuth: () => ({
-    status: mockIsAuthenticated ? 'authenticated' : 'unauthenticated',
+    status: mockIsAuthenticated ? 'authenticated' : 'anonymous',
     isAuthenticated: mockIsAuthenticated,
     isLoading: false,
     user: mockIsAuthenticated ? { id: 'u1', email: 'c@diano.com', name: 'Ayesha', role: 'CUSTOMER' } : null,
+  }),
+}));
+
+vi.mock('@/lib/auth/storefront-auth', () => ({
+  useStorefrontAuth: () => ({
+    status: mockIsAuthenticated ? 'authenticated' : 'anonymous',
+    isAuthenticated: mockIsAuthenticated,
+    user: mockIsAuthenticated ? { id: 'u1', email: 'c@diano.com', name: 'Ayesha', role: 'CUSTOMER' } : null,
+    logout: vi.fn(),
+    wishlistVariantIds: new Set<string>(),
+    wishlistCount: 0,
+    toggleWishlist: vi.fn(),
+    cartCount: 0,
+    setCartCount: vi.fn(),
+    refreshCartCount: vi.fn(),
   }),
 }));
 

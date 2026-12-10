@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AuthGuard } from '@/features/auth/components/auth-guard';
 import { useAuth } from '@/features/auth/components/auth-provider';
+import { AppProviders } from '@/providers/app-providers';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -112,10 +113,13 @@ function AccountShell({ children }: { children: ReactNode }) {
 
 export default function AccountLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
-      <AuthGuard>
-        <AccountShell>{children}</AccountShell>
-      </AuthGuard>
-    </Suspense>
+    <AppProviders>
+      <Suspense fallback={null}>
+        <AuthGuard>
+          <AccountShell>{children}</AccountShell>
+        </AuthGuard>
+      </Suspense>
+    </AppProviders>
   );
 }
+

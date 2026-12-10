@@ -177,3 +177,20 @@
 - `npm test` (Vitest): **22/22 files, 77/77 tests PASSED** (0 failed, 0 skipped)
 - `npm run test:e2e` (Playwright): **19/19 tests PASSED** (18 `chromium-dev` + 1 `chromium-prod-smoke`, 0 failed, 0 skipped, 0 axe serious/critical, 0 console errors)
 - `npm run build`: PASS (16/16 static pages generated)
+
+
+---
+
+## Phase 6 — Section 0.1 Bundle Slimming (Initial vs Lazy JS)
+
+- Moved `StoreProvider`, `QueryProvider`, `AuthProvider`, and `Toaster` out of `src/app/layout.tsx` into `src/providers/app-providers.tsx` (scoped to `(auth)`, `(account)`, and upcoming `(checkout)`/`/cart`).
+- Created zero-dependency `StorefrontAuthProvider` (`src/lib/auth/storefront-auth.tsx`, native `fetch` + `navigator.locks` + `BroadcastChannel`, no `axios`/`redux`/`react-query`/`sonner`) for `(shop)/layout.tsx`.
+- Replaced `@base-ui/react` `DropdownMenu` in `StoreHeader` with a lightweight accessible menu; dynamically imported `ReviewSubmitForm` (`review-submit-loader.tsx`); upgraded `scripts/bundle-report.mjs` to separate official Next.js 16 `entryJSFiles` (Initial JS) from Lazy JS chunks.
+
+| Route | Phase 5 Total Gzip | Phase 6 Sec 0.1 Initial Gzip | App-Only Initial | Lazy Gzip | Delta |
+|---|---:|---:|---:|---:|---:|
+| Shared Root JS (Next 16 + React 19) | 167.0 KB | 167.0 KB | — | — | 0 KB |
+| `/` | 328.7 KB | **220.6 KB** | 53.6 KB | 3.7 KB | **-108.1 KB** |
+| `/products/[slug]` | 365.8 KB | **213.8 KB** | 46.8 KB | 3.7 KB | **-152.0 KB** |
+| `/pages/[slug]` | 308.0 KB | **200.5 KB** | 33.5 KB | 3.7 KB | **-107.5 KB** |
+| `/track-order` | 355.5 KB | **272.3 KB** | 105.3 KB | 3.7 KB | **-83.2 KB** |

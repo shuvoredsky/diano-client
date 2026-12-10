@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { isApiClientError } from '@/lib/api/api-error';
 import { api } from '@/lib/api/browser-client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
-import { useAuth } from '@/features/auth/components/auth-provider';
+import { useStorefrontAuth } from '@/lib/auth/storefront-auth';
 import { cn } from '@/lib/utils';
 
 export const reviewSubmitSchema = z.object({
@@ -27,7 +27,7 @@ export type ReviewSubmitValues = z.infer<typeof reviewSubmitSchema>;
 
 export function ReviewSubmitForm({ slug }: { slug: string }) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useStorefrontAuth();
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [selectedRating, setSelectedRating] = useState(5);

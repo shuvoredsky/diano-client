@@ -9,13 +9,7 @@ import { Heart, Menu, PackageSearch, Search, ShoppingBag, User } from 'lucide-re
 import type { CategoryNode, PublicSiteConfig } from '@/lib/api/shell-data';
 import { isSafeUrl } from '@/lib/validations/link-safety';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
-import { useAuth } from '@/features/auth/components/auth-provider';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useStorefrontAuth } from '@/lib/auth/storefront-auth';
 import { CategoryMegaMenu } from './category-mega-menu';
 import { cn } from '@/lib/utils';
 
@@ -36,13 +30,41 @@ export interface StoreHeaderProps {
 export function StoreHeader({
   siteConfig,
   categories,
-  cartCount = 0,
-  wishlistCount = 0,
+  cartCount,
+  wishlistCount,
 }: StoreHeaderProps) {
   const router = useRouter();
-  const { user, isAuthenticated, logout } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    logout,
+    wishlistCount: liveWishlistCount,
+    cartCount: liveCartCount,
+  } = useStorefrontAuth();
+  const resolvedCartCount = cartCount ?? liveCartCount;
+  const resolvedWishlistCount = wishlistCount ?? liveWishlistCount;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAccountMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountMenuOpen]);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
   const lastScrollY = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -200,16 +222,16 @@ export function StoreHeader({
 
           <Link
             href="/account/wishlist"
-            aria-label={`Wishlist (${wishlistCount} items)`}
+            aria-label={`Wishlist (${resolvedWishlistCount} items)`}
             className="relative hidden h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest sm:inline-flex"
           >
             <Heart className="h-5 w-5" aria-hidden="true" />
-            {wishlistCount > 0 ? (
+            {resolvedWishlistCount > 0 ? (
               <span
                 data-testid="wishlist-count"
                 className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-white"
               >
-                {wishlistCount}
+                {resolvedWishlistCount}
               </span>
             ) : null}
           </Link>
@@ -217,61 +239,106 @@ export function StoreHeader({
           <Link
             href="/cart"
             prefetch={false}
-            aria-label={`Cart (${cartCount} items)`}
+            aria-label={`Cart (${resolvedCartCount} items)`}
             className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
           >
             <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-            {cartCount > 0 ? (
+            {resolvedCartCount > 0 ? (
               <span
                 data-testid="cart-count"
                 className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-white"
               >
-                {cartCount}
+                {resolvedCartCount}
               </span>
             ) : null}
           </Link>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
+          <div ref={accountMenuRef} className="relative hidden sm:block">
+            <button
+              type="button"
               aria-label="Account menu"
-              className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest sm:inline-flex"
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-mint hover:text-forest"
             >
               <User className="h-5 w-5" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {isAuthenticated && user ? (
-                <>
-                  <DropdownMenuItem render={<Link href="/account" />}>
-                    {user.name} (Account)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/account/orders" />}>
-                    My Orders
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/account/wishlist" />}>
-                    Wishlist
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={async () => {
-                      await logout();
-                      router.push('/');
-                    }}
-                  >
-                    Sign out
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <>
-                  <DropdownMenuItem render={<Link href="/login" />}>Sign in</DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/register" />}>
-                    Create account
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/track-order" />}>
-                    Track order
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </button>
+            {accountMenuOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 mt-1.5 w-48 rounded-xl border border-border bg-popover p-1.5 text-sm shadow-lg"
+              >
+                {isAuthenticated && user ? (
+                  <>
+                    <Link
+                      href="/account"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 font-medium text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      {user.name} (Account)
+                    </Link>
+                    <Link
+                      href="/account/orders"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      My Orders
+                    </Link>
+                    <Link
+                      href="/account/wishlist"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      Wishlist
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={async () => {
+                        setAccountMenuOpen(false);
+                        await logout();
+                        router.push('/');
+                      }}
+                      className="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-destructive hover:bg-destructive/10"
+                    >
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 font-medium text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      href="/register"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      Create account
+                    </Link>
+                    <Link
+                      href="/track-order"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2 text-foreground hover:bg-mint hover:text-forest"
+                    >
+                      Track order
+                    </Link>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
 
           <ThemeToggle />
         </div>

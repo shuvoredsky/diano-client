@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Copy, ShoppingBag, Truck, XCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { Check, CheckCircle2, Copy, ShoppingBag, Truck, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { PriceText } from '@/components/shared/price-text';
 import { QuantityStepper } from '@/components/shared/quantity-stepper';
@@ -34,6 +33,7 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
     defaultVariant ? getVariantAttributesRecord(defaultVariant) : {}
   );
   const [quantity, setQuantity] = useState(1);
+  const [copiedSku, setCopiedSku] = useState(false);
 
   const activeVariant: CatalogVariant | null =
     attributeGroups.length > 0
@@ -50,7 +50,8 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
   function handleCopySku() {
     if (!activeVariant?.sku) return;
     void navigator.clipboard?.writeText(activeVariant.sku).then(() => {
-      toast.success(`Copied SKU ${activeVariant.sku}`);
+      setCopiedSku(true);
+      setTimeout(() => setCopiedSku(false), 1800);
     });
   }
 
@@ -91,8 +92,12 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
               aria-label="Copy product code"
               className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-forest hover:bg-mint dark:text-primary"
             >
-              <Copy className="h-3 w-3" aria-hidden="true" />
-              <span>Copy</span>
+              {copiedSku ? (
+                <Check className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span>{copiedSku ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
         ) : null}

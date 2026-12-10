@@ -4,7 +4,7 @@ import { DateText } from '@/components/shared/date-text';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Rating } from '@/components/shared/rating';
 import { getProductReviews } from '../api/catalog-api';
-import { ReviewSubmitForm } from './review-submit-form';
+import { ReviewSubmitLoader } from './review-submit-loader';
 
 export interface ProductReviewsSectionProps {
   slug: string;
@@ -42,7 +42,7 @@ export async function ProductReviewsSection({
         </div>
       </div>
 
-      <ReviewSubmitForm slug={slug} />
+      <ReviewSubmitLoader slug={slug} />
 
       {items.length > 0 ? (
         <div className="space-y-4">

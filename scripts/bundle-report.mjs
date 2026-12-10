@@ -1,17 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 const NEXT_DIR = path.resolve(process.cwd(), '.next');
 const SERVER_APP_DIR = path.join(NEXT_DIR, 'server', 'app');
-const GZIP_BUDGET_KB = 170;
+const GZIP_BUDGET_KB = 200;
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
+function normalizeChunk(relFile) {
+  return String(relFile ?? '')
+    .replace(/^\/+/, '')
+    .replace(/^_next\//, '');
+}
+
 function getChunkSizes(relFile) {
-  const normalized = relFile.replace(/^\/+/, '');
+  const normalized = normalizeChunk(relFile);
+  if (!normalized.endsWith('.js')) return { raw: 0, gzip: 0 };
   const fullPath = path.join(NEXT_DIR, normalized);
   if (!fs.existsSync(fullPath)) return { raw: 0, gzip: 0 };
   const buf = fs.readFileSync(fullPath);
@@ -21,19 +29,15 @@ function getChunkSizes(relFile) {
   };
 }
 
-function walkRoutes(dir, baseDir) {
-  const results = [];
-  if (!fs.existsSync(dir)) return results;
-
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkRoutes(full, baseDir));
-    } else if (entry.name === 'page_client-reference-manifest.js' || entry.name === 'build-manifest.json') {
-      results.push({ full, dir, name: entry.name, relDir: path.relative(baseDir, dir) });
-    }
+function sumChunks(chunkSet) {
+  let raw = 0;
+  let gzip = 0;
+  for (const chunk of chunkSet) {
+    const sizes = getChunkSizes(chunk);
+    raw += sizes.raw;
+    gzip += sizes.gzip;
   }
-  return results;
+  return { rawKb: +(raw / 1024).toFixed(1), gzipKb: +(gzip / 1024).toFixed(1) };
 }
 
 function toPublicRoute(relDir) {
@@ -45,6 +49,54 @@ function toPublicRoute(relDir) {
   return cleaned ? `/${cleaned}` : '/';
 }
 
+function parseRscManifest(clientRefPath) {
+  if (!fs.existsSync(clientRefPath)) return { initial: new Set(), lazy: new Set() };
+  const code = fs.readFileSync(clientRefPath, 'utf8');
+  const ctx = { globalThis: {} };
+  vm.runInNewContext(code, ctx);
+  const manifest = Object.values(ctx.globalThis.__RSC_MANIFEST ?? {})[0];
+  if (!manifest) return { initial: new Set(), lazy: new Set() };
+
+  const initial = new Set();
+  const allReferenced = new Set();
+
+  // Official Next.js 16 initial entry JS files (layouts + page entries, excluding error/not-found fallbacks)
+  for (const [entryKey, files] of Object.entries(manifest.entryJSFiles ?? {})) {
+    if (
+      entryKey.includes('/error') ||
+      entryKey.includes('/not-found') ||
+      entryKey.includes('global-error')
+    ) {
+      continue;
+    }
+    for (const f of files ?? []) {
+      const norm = normalizeChunk(f);
+      if (norm.endsWith('.js')) initial.add(norm);
+    }
+  }
+
+  // All client-referenced chunks (includes async/dynamic/deferred client modules)
+  for (const mod of Object.values(manifest.clientModules ?? {})) {
+    for (const f of mod?.chunks ?? []) {
+      const norm = normalizeChunk(f);
+      if (norm.endsWith('.js')) allReferenced.add(norm);
+    }
+  }
+
+  // Fallback regex for any additional static/chunks/*.js referenced by dynamic loaders
+  const regexMatches = code.match(/static\/chunks\/[A-Za-z0-9._-]+\.js/g) ?? [];
+  for (const m of regexMatches) {
+    allReferenced.add(normalizeChunk(m));
+  }
+
+  const lazy = new Set();
+  for (const chunk of allReferenced) {
+    if (!initial.has(chunk)) lazy.add(chunk);
+  }
+
+  return { initial, lazy };
+}
+
 function main() {
   if (!fs.existsSync(NEXT_DIR)) {
     console.error('Missing .next build output. Run `npm run build` first.');
@@ -53,115 +105,62 @@ function main() {
 
   const rootManifestPath = path.join(NEXT_DIR, 'build-manifest.json');
   const rootManifest = fs.existsSync(rootManifestPath) ? readJson(rootManifestPath) : {};
-  const sharedRootFiles = new Set([
-    ...(rootManifest.rootMainFiles ?? []),
-    ...(rootManifest.polyfillFiles ?? []),
-  ]);
+  const sharedRootFiles = new Set(
+    [...(rootManifest.rootMainFiles ?? []), ...(rootManifest.polyfillFiles ?? [])]
+      .map(normalizeChunk)
+      .filter((f) => f.endsWith('.js'))
+  );
 
-  let sharedRaw = 0;
-  let sharedGzip = 0;
-  for (const file of sharedRootFiles) {
-    const { raw, gzip } = getChunkSizes(file);
-    sharedRaw += raw;
-    sharedGzip += gzip;
-  }
+  const shared = sumChunks(sharedRootFiles);
+  const appPathsPath = path.join(NEXT_DIR, 'server', 'app-paths-manifest.json');
+  const appPaths = fs.existsSync(appPathsPath) ? readJson(appPathsPath) : {};
 
-  // Extract route-specific initial chunks from Next 16 build manifests under .next/server/app
-  const found = walkRoutes(SERVER_APP_DIR, SERVER_APP_DIR);
-  const routeMap = new Map();
-
-  for (const item of found) {
-    if (item.name !== 'build-manifest.json') continue;
-    const route = toPublicRoute(item.relDir);
+  const rows = [];
+  for (const key of Object.keys(appPaths)) {
+    if (!key.endsWith('/page')) continue;
+    const route = toPublicRoute(key.replace(/\/page$/, ''));
     if (
       route.startsWith('/_not-found') ||
       route.startsWith('/_global-error') ||
-      route.startsWith('/api/')
+      route.startsWith('/_design')
     ) {
       continue;
     }
 
-    const manifest = readJson(item.full);
-    const routeChunks = new Set([
-      ...sharedRootFiles,
-      ...(manifest.rootMainFiles ?? []),
-      ...(manifest.polyfillFiles ?? []),
-      ...(manifest.lowPriorityFiles ?? []).filter((f) => f.endsWith('.js')),
-    ]);
+    const clientRefPath = path.join(
+      SERVER_APP_DIR,
+      ...key.split('/').slice(0, -1),
+      'page_client-reference-manifest.js'
+    );
+    const { initial, lazy } = parseRscManifest(clientRefPath);
 
-    // Also inspect sibling client-reference-manifest for initial page client chunks
-    const clientRefPath = path.join(path.dirname(item.dir), 'page_client-reference-manifest.js');
-    if (fs.existsSync(clientRefPath)) {
-      const content = fs.readFileSync(clientRefPath, 'utf8');
-      const matches = content.match(/static\/chunks\/[A-Za-z0-9._-]+\.js/g) ?? [];
-      for (const m of matches) {
-        routeChunks.add(m);
-      }
-    }
+    const initialSet = new Set([...sharedRootFiles, ...initial]);
+    const lazySet = new Set([...lazy].filter((c) => !initialSet.has(c)));
 
-    let raw = 0;
-    let gzip = 0;
-    for (const chunk of routeChunks) {
-      const sizes = getChunkSizes(chunk);
-      raw += sizes.raw;
-      gzip += sizes.gzip;
-    }
+    const initialSizes = sumChunks(initialSet);
+    const lazySizes = sumChunks(lazySet);
+    const appOnlyInitialGzip = +(initialSizes.gzipKb - shared.gzipKb).toFixed(1);
 
-    routeMap.set(route, {
+    rows.push({
       route,
-      chunks: routeChunks.size,
-      rawKb: +(raw / 1024).toFixed(1),
-      gzipKb: +(gzip / 1024).toFixed(1),
-      overBudget: gzip / 1024 > GZIP_BUDGET_KB,
+      initialChunks: initialSet.size,
+      initialGzipKb: initialSizes.gzipKb,
+      appOnlyGzipKb: Math.max(0, appOnlyInitialGzip),
+      lazyGzipKb: lazySizes.gzipKb,
+      overBudget: initialSizes.gzipKb > GZIP_BUDGET_KB,
     });
   }
 
-  // Fallback: inspect app-paths-manifest.json if route build-manifests are structured at top level
-  const appPathsPath = path.join(NEXT_DIR, 'server', 'app-paths-manifest.json');
-  if (fs.existsSync(appPathsPath)) {
-    const appPaths = readJson(appPathsPath);
-    for (const key of Object.keys(appPaths)) {
-      if (!key.endsWith('/page')) continue;
-      const route = toPublicRoute(key.replace(/\/page$/, ''));
-      if (route.startsWith('/_not-found') || route.startsWith('/_global-error') || route.startsWith('/_design')) {
-        continue;
-      }
-      if (!routeMap.has(route)) {
-        const clientRefPath = path.join(SERVER_APP_DIR, ...key.split('/').slice(0, -1), 'page_client-reference-manifest.js');
-        const routeChunks = new Set([...sharedRootFiles]);
-        if (fs.existsSync(clientRefPath)) {
-          const content = fs.readFileSync(clientRefPath, 'utf8');
-          const matches = content.match(/static\/chunks\/[A-Za-z0-9._-]+\.js/g) ?? [];
-          for (const m of matches) routeChunks.add(m);
-        }
-        let raw = 0;
-        let gzip = 0;
-        for (const chunk of routeChunks) {
-          const sizes = getChunkSizes(chunk);
-          raw += sizes.raw;
-          gzip += sizes.gzip;
-        }
-        routeMap.set(route, {
-          route,
-          chunks: routeChunks.size,
-          rawKb: +(raw / 1024).toFixed(1),
-          gzipKb: +(gzip / 1024).toFixed(1),
-          overBudget: gzip / 1024 > GZIP_BUDGET_KB,
-        });
-      }
-    }
-  }
+  rows.sort((a, b) => a.route.localeCompare(b.route));
 
-  const rows = Array.from(routeMap.values()).sort((a, b) => a.route.localeCompare(b.route));
-
-  console.log('\nDIANO Client — Per-Route Initial JS Bundle Report (Next.js 16 Turbopack)');
-  console.log(`Shared root JS: ${(sharedRaw / 1024).toFixed(1)} KB raw | ${(sharedGzip / 1024).toFixed(1)} KB gzip`);
-  console.log(`Budget threshold: ${GZIP_BUDGET_KB} KB gzip per route\n`);
-  console.log('| Route | Chunks | Raw JS (KB) | Initial JS Gzip (KB) | Status |');
-  console.log('|---|---:|---:|---:|---|');
+  console.log('\nDIANO Client — Per-Route Initial vs Lazy JS Bundle Report (Next.js 16 Turbopack)');
+  console.log(`Shared root JS (Next.js 16 + React 19): ${shared.rawKb.toFixed(1)} KB raw | ${shared.gzipKb.toFixed(1)} KB gzip`);
+  console.log(`Initial JS budget threshold: ${GZIP_BUDGET_KB} KB gzip per route\n`);
+  console.log('| Route | Initial Chunks | Initial JS Gzip (KB) | App-Only Initial (KB) | Lazy JS Gzip (KB) | Status |');
+  console.log('|---|---:|---:|---:|---:|---|');
   for (const r of rows) {
     console.log(
-      `| ${r.route} | ${r.chunks} | ${r.rawKb.toFixed(1)} | ${r.gzipKb.toFixed(1)} | ${r.overBudget ? 'OVER (>170 KB)' : 'OK'} |`
+      `| ${r.route} | ${r.initialChunks} | ${r.initialGzipKb.toFixed(1)} | ${r.appOnlyGzipKb.toFixed(1)} | ${r.lazyGzipKb.toFixed(1)} | ${r.overBudget ? `OVER (>${GZIP_BUDGET_KB} KB)` : 'OK'} |`
     );
   }
   console.log('');

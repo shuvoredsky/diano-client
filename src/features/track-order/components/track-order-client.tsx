@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { isApiClientError } from '@/lib/api/api-error';
 import { api } from '@/lib/api/browser-client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
-import { useAuth } from '@/features/auth/components/auth-provider';
+import { useStorefrontAuth } from '@/lib/auth/storefront-auth';
 import { DateText } from '@/components/shared/date-text';
 import { MoneyText } from '@/components/shared/money-text';
 import { Badge } from '@/components/ui/badge';
@@ -47,7 +47,7 @@ export interface TrackOrderResult {
 }
 
 export function TrackOrderClient() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useStorefrontAuth();
   const [result, setResult] = useState<TrackOrderResult | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 

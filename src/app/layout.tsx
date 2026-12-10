@@ -1,11 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Hind_Siliguri, Plus_Jakarta_Sans } from 'next/font/google';
-import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/providers/theme-provider';
-import { StoreProvider } from '@/providers/store-provider';
-import { QueryProvider } from '@/providers/query-provider';
-import { AuthProvider } from '@/features/auth/components/auth-provider';
 import { SITE_CONFIG } from '@/config/site';
 import './globals.css';
 
@@ -42,16 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${hindSiliguri.variable} ${plusJakartaSans.variable}`}
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ThemeProvider>
-          <StoreProvider>
-            <QueryProvider>
-              <AuthProvider>
-                {children}
-                <Toaster richColors position="top-right" />
-              </AuthProvider>
-            </QueryProvider>
-          </StoreProvider>
-        </ThemeProvider>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
