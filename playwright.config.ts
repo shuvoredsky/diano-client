@@ -70,5 +70,13 @@ export default defineConfig({
         baseURL: PROD_BASE_URL,
       },
     },
+    {
+      name: 'webkit-critical',
+      testMatch: /critical-flows\.spec\.ts/,
+      use: {
+        ...devices['Desktop Safari'],
+        baseURL: DEV_BASE_URL,
+      },
+    },
   ],
 });
