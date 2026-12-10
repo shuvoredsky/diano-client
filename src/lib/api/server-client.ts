@@ -47,6 +47,7 @@ export async function serverFetch<T>(
       Accept: 'application/json',
       ...options.headers,
     },
+    signal: AbortSignal.timeout(7000),
     ...(bypassCacheForE2e
       ? { cache: 'no-store' as const }
       : options.cache
