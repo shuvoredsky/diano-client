@@ -37,3 +37,13 @@
 - **GAP-C27 (`POST /api/v1/orders` guest secret cookie):** `orders.controller.ts:62-66` reads `guestSecretToken` only from `req.body.guestSecretToken` rather than the `diano_checkout_secret` HttpOnly cookie. *Workaround:* Next.js proxy (`/api/proxy/orders`) injects `guestSecretToken` from the HttpOnly `diano_checkout_secret` cookie server-side. *Backend fix:* Also read `req.cookies.diano_checkout_secret`.
 - **GAP-C28 (`POST /payments/initiate` & `GET /payments/:orderId/status` guest auth):** `payments.controller.ts:22-23,95` read `x-guest-token` header only (not HttpOnly cookies). *Workaround:* Next.js proxy forwards `diano_checkout_secret` (fallback `diano_cart_token`) cookie as `x-guest-token` server-side. *Backend fix:* Accept the HttpOnly checkout/guest cookie directly.
 - **GAP-C29 (District/Area taxonomy for checkout):** Confirmed `shipping.routes.ts` exposes only `GET /shipping/methods` (no public districts list; extends `GAP-C4`). `shippingInfoSchema` accepts free-text `district` and `area` (2–100 chars). *Client approach:* Free-text validated inputs matching backend Zod schema.
+
+
+### Phase 7 — CMS & Contact Gaps
+- **GAP-C30 (Public Contact Form Endpoint):** No `POST /public/contact` or inquiry endpoint exists in `../diano-server/openapi.json`. `/contact` displays real `site-config` contact channels (phone, email, address, support hours, validated social links) without a fake form.
+- **Owner Pre-Launch CMS Pages Checklist (create in `diano-admin`, never fabricated in code):**
+  - `about-us` (About DIANO)
+  - `privacy-policy` (Privacy Policy)
+  - `terms-and-conditions` (Terms & Conditions)
+  - `return-refund-policy` (Return & Refund Policy)
+  - `shipping-policy` (Shipping & Delivery Policy)

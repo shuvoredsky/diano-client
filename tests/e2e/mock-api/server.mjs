@@ -462,6 +462,28 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/v1/public/pages') {
     return sendJson(res, 200, { success: true, data: PAGES });
   }
+  if (p.startsWith('/api/v1/public/pages/')) {
+    const slug = decodeURIComponent(p.slice('/api/v1/public/pages/'.length));
+    const found = PAGES.find((pg) => pg.slug === slug);
+    if (!found) {
+      return sendJson(res, 404, { success: false, message: 'Page not found' });
+    }
+    return sendJson(res, 200, {
+      success: true,
+      data: {
+        ...found,
+        seoTitle: found.title,
+        seoDescription: `Official ${found.title} page for DIANO.`,
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        blocks: [
+          {
+            type: 'richText',
+            html: `<p>Published CMS content for <strong>${found.title}</strong> managed via DIANO Admin.</p>`,
+          },
+        ],
+      },
+    });
+  }
   if (p === '/api/v1/public/banners') {
     const placement = url.searchParams.get('placement') ?? 'HOME_HERO';
     const data = scenario.mode === 'empty' ? [] : (BANNERS[placement] ?? []);
