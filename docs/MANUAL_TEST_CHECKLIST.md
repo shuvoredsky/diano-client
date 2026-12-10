@@ -51,3 +51,13 @@
 ## 7. Responsive & Dark Mode Checks
 1. Test `/cart`, `/checkout`, `/payment/result`, and `/order/confirmation` at **360px**, **768px**, and **1280px** widths: verify zero horizontal scrolling and readable tap targets.
 2. Toggle **Light / Dark** mode on every checkout & cart page: verify crisp contrast on inputs, radio cards, totals, error banners, and buttons.
+
+
+---
+
+## Phase 7 — Post-Deploy & Live Sandbox Verification Checklist (Owner Only)
+- [ ] Verify `/robots.txt` and `/sitemap.xml` on live HTTPS domain (no private routes indexed).
+- [ ] Verify HTTP security headers (`CSP`, `HSTS`, `X-Frame-Options: DENY`, `COOP`, `CORP`, `no-store` on `/cart`, `/checkout`, `/account`, `/login`).
+- [ ] Verify CMS pages published in `diano-admin` (`about`, `privacy-policy`, `terms`, `return-policy`, `shipping-policy`) render cleanly at `/pages/[slug]` and `/contact` displays real `site-config` contact details.
+- [ ] Run `LIVE_API_BASE_URL=https://<api-domain> npm run test:live` against the live backend and verify 0 schema drift errors.
+- [ ] Complete one real SSLCOMMERZ sandbox payment on the deployed HTTPS URL (`initiate -> gateway -> IPN -> /payment/result -> PAID`) before switching SSLCOMMERZ to live credentials.

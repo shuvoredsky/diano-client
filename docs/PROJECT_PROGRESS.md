@@ -233,3 +233,23 @@
   - `/checkout` (`304.0 KB` = 167.0 root + 137.0 app: `AppProviders` (`@reduxjs/toolkit`, `@tanstack/react-query`, `sonner`), `axios`, `zod`, `react-hook-form`).
   - `/order/confirmation` (`247.1 KB` — **PASS <= 250 KB**), `/payment/result` (`244.9 KB` — **PASS <= 250 KB**), `/verify-email` (`242.7 KB` — **PASS <= 250 KB**).
 - Because the Next.js 16 + React 19 framework runtime alone consumes `167.0 KB` gzip, hitting `<= 200 KB` on interactive storefront routes or `<= 250 KB` on full RHF+Zod+Axios+Query+Redux forms would require removing `axios`/`@reduxjs/toolkit`/`zod` (explicit owner architecture requirements). Budgets are kept strict in `check-budget.mjs` and reported honestly.
+
+
+---
+
+## Phase 7: Polish + Hardening (Completed)
+- **Section 0 (Phase 6 Fixes):**
+  - Split oversized files (`checkout-page-client.tsx`, `storefront-auth.tsx`, `cart-page-client.tsx`) so **0 authored files in `src/` exceed 300 lines**.
+  - Hardened `/api/proxy/[...path]` guest-token bridging (client spoofed headers/body `guestSecretToken` ignored/overwritten strictly from HttpOnly cookies; CRLF rejection; 1 MB body limit; method allowlist).
+  - Re-enabled safe prefetch on built routes (`/account/wishlist`, `/cart`, `/login`) and verified consent-only abandoned checkout recovery.
+  - Added strict `scripts/check-budget.mjs` (`npm run check:budget`).
+- **Section 1 (Live Backend Smoke):** Added opt-in read-only `tests/live/live-api.test.ts` (`npm run test:live`) + `docs/LIVE_INTEGRATION.md`.
+- **Section 2 (CMS & Contact):** Implemented sanitized `/pages/[slug]` (ISR 300, DOMPurify, `DateText`, JSON-LD) and `/contact` (real `site-config` only, no fake form, logged `GAP-C30`).
+- **Section 3 (SEO):** Implemented fail-soft `src/app/sitemap.ts`, `src/app/robots.ts`, `metadataBase` + OG/Twitter defaults, and SEO unit tests.
+- **Section 4 (Resilience):** Added `global-error.tsx`, per-route-group `error.tsx`, `(shop)/not-found.tsx`, `AbortSignal.timeout(7000)` on server fetches, and safe PII/token-redacted error logging (`src/lib/api/error-messages.ts`).
+- **Section 5 (Accessibility):** Added `RouteFocusManager` (`#main-content` focus on navigation) and `tests/e2e/a11y-all-routes.spec.ts` (13 routes light/dark, 0 serious/critical axe violations, 0 hydration warnings).
+- **Section 6 (Performance):** Added `scripts/run-lighthouse.mjs` (`npm run perf:lighthouse`) and `docs/PERFORMANCE.md` (ISR matrix, LCP/Cloudinary/font audit, honest Lighthouse environment note).
+- **Section 7 (Security):** Hardened `next.config.ts` CSP (`script-src`, `upgrade-insecure-requests`, `HSTS`, `COOP`, `CORP`, `/api/proxy` `no-store`), escaped `breadcrumbs.tsx` JSON-LD via `serializeJsonLd`, added `tests/unit/security/headers.test.ts`, and appended Cookie Audit Table + `npm audit --omit=dev` notes to `docs/CLIENT_PLAN.md`.
+- **Section 8 (Responsive & Visual Audit):** Extended `tests/e2e/visual-capture.spec.ts` across 8 routes × 3 viewports (`360/768/1280`) × light/dark with 0 horizontal overflow.
+- **Section 9 (Critical Flows + WebKit):** Added `tests/e2e/critical-flows.spec.ts` (full guest-to-order journey + API-down graceful degradation) and `webkit-critical` project in `playwright.config.ts`.
+- **Section 10 (Docs & Deploy Readiness):** Added `docs/DEPLOY_CLIENT.md`, `docs/BACKEND_TASKS_BEFORE_DEPLOY.md`, `docs/FEATURES.md`, updated `README.md` & `docs/MANUAL_TEST_CHECKLIST.md`.
