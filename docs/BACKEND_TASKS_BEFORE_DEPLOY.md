@@ -41,3 +41,22 @@ All gaps below are traced to `../diano-server` evidence in `docs/BACKEND_GAPS.md
 | **GAP-C23** | No resend email verification endpoint | `/verify-email` shows status + support guidance | Add rate-limited `POST /api/v1/auth/resend-verification` | Small (2h) |
 | **GAP-C25** | No customer own reviews history endpoint | "My Reviews" tab omitted from `/account` | Add `GET /api/v1/customers/me/reviews` | Small (2h) |
 | **GAP-C30** | No public contact form endpoint | `/contact` displays real `site-config` contact channels only | Add rate-limited `POST /api/v1/public/contact` | Small (2–3h) |
+
+
+---
+
+## Phase 8A — Concurrency Blockers & Risks (From Read-Only Audit `docs/CONCURRENCY_ANALYSIS.md`)
+
+### New Priority 1 — BLOCKERS
+| Gap ID | Summary | Storefront Impact | Suggested Backend Change | Effort |
+| --- | --- | --- | --- | --- |
+| **GAP-C31** | Checkout session double-order race (`orders.repository.ts:452-458, 621-631`) | Two parallel `POST /orders` with different `Idempotency-Key`s on the same `checkoutSessionId` can create duplicate orders | Use conditional `tx.checkoutSession.updateMany({ where: { id, status: { not: 'CONVERTED' } }, data: { status: 'CONVERTED' } })` asserting `count === 1` inside `$transaction` | Tiny (30m) |
+| **GAP-C33** | Flash sale `soldCount` / `stockLimit` never enforced (`coupons.repository.ts:227-327`) | Flash sale items can oversell past `stockLimit` | Atomic conditional `UPDATE "FlashSaleItem" SET "soldCount" = "soldCount" + qty WHERE ... AND ("stockLimit" IS NULL OR "soldCount" + qty <= "stockLimit")` inside order tx | Small (2h) |
+| **GAP-C35** | Parallel `POST /payments/initiate` duplicate payment rows (`payments.service.ts:76-92, 134-141`) | Two simultaneous initiate clicks can create two active `INITIATED` payment records for the same order | Add PostgreSQL partial unique index on `Payment(orderId)` for active statuses or lock `Order` row (`SELECT ... FOR UPDATE`) | Small (1–2h) |
+
+### New Priority 2 — SHOULD FIX
+| Gap ID | Summary | Storefront Impact | Suggested Backend Change | Effort |
+| --- | --- | --- | --- | --- |
+| **GAP-C32** | Two tabs creating two checkout sessions from same cart | Both sessions can convert to orders if stock >= 2 | Lock/clear source `Cart` inside order `$transaction` | Small (2h) |
+| **GAP-C34** | Coupon `perUserLimit` checked only at apply time | Same user can exceed `perUserLimit` via parallel orders | Re-check `perUserLimit` atomically inside order `$transaction` | Small (1–2h) |
+| **GAP-C36** | Parallel `POST /orders/:id/cancel` status check outside tx | Duplicate status history/notifications or cancel/payment race | Conditional `updateMany` on `Order.status` inside `$transaction` | Tiny (30m) |

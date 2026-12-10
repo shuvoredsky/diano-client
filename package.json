@@ -23,6 +23,8 @@
     "check:budget": "node scripts/check-budget.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "perf:lighthouse": "node scripts/run-lighthouse.mjs",
+    "predeploy": "node scripts/predeploy.mjs",
+    "smoke:deployed": "node scripts/smoke-deployed.mjs",
     "analyze": "cross-env ANALYZE=true next build",
     "format": "prettier --write ."
   },

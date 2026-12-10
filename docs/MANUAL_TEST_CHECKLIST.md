@@ -61,3 +61,12 @@
 - [ ] Verify CMS pages published in `diano-admin` (`about`, `privacy-policy`, `terms`, `return-policy`, `shipping-policy`) render cleanly at `/pages/[slug]` and `/contact` displays real `site-config` contact details.
 - [ ] Run `LIVE_API_BASE_URL=https://<api-domain> npm run test:live` against the live backend and verify 0 schema drift errors.
 - [ ] Complete one real SSLCOMMERZ sandbox payment on the deployed HTTPS URL (`initiate -> gateway -> IPN -> /payment/result -> PAID`) before switching SSLCOMMERZ to live credentials.
+
+
+---
+
+## Phase 8A — Concurrency & Multi-Device Manual Tests (Owner Checklist)
+- [ ] **Two Devices Buy Last Unit:** Set a test variant's stock to `1` in `diano-admin`. Open `/checkout` on two phones/browsers simultaneously and tap **Place Order** at the same time. Confirm exactly ONE order succeeds, the other sees a clear stock error, and warehouse stock never goes negative.
+- [ ] **Double-Tap Place Order:** On a slow 3G mobile connection, rapidly tap **Place Order** 3 times. Confirm only ONE `POST /api/proxy/orders` fires and only ONE order appears in `diano-admin`.
+- [ ] **Two Browser Tabs Same Cart:** Open `/checkout` in two tabs of the same browser, complete COD checkout in Tab 1, then click **Place Order** in Tab 2. Confirm Tab 2 shows a clear conflict/session-converted error and creates NO duplicate order.
+- [ ] **SSLCOMMERZ Sandbox Pay + Back Button + Reload:** Complete a sandbox payment → land on `/payment/result` → press browser Back and reload `/order/confirmation`. Confirm zero duplicate `POST /orders` or `POST /payments/initiate` calls and no hydration error.
