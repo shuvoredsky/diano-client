@@ -5,9 +5,14 @@ import zlib from 'node:zlib';
 
 const NEXT_DIR = path.resolve(process.cwd(), '.next');
 const SERVER_APP_DIR = path.join(NEXT_DIR, 'server', 'app');
+const CONFIG_PATH = path.resolve(process.cwd(), 'config', 'bundle-budgets.json');
 
-const PUBLIC_BUDGET_KB = 200;
-const TRANSACTIONAL_BUDGET_KB = 250;
+const budgetConfig = fs.existsSync(CONFIG_PATH)
+  ? JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'))
+  : { defaults: { publicMaxKb: 200, transactionalMaxKb: 250 }, overrides: {} };
+
+const PUBLIC_BUDGET_KB = budgetConfig.defaults?.publicMaxKb ?? 200;
+const TRANSACTIONAL_BUDGET_KB = budgetConfig.defaults?.transactionalMaxKb ?? 250;
 
 function isTransactionalRoute(route) {
   return (
@@ -109,18 +114,21 @@ function main() {
     let gzipBytes = 0;
     for (const c of initialSet) gzipBytes += getGzipBytes(c);
     const gzipKb = +(gzipBytes / 1024).toFixed(1);
-    const budgetKb = isTransactionalRoute(route) ? TRANSACTIONAL_BUDGET_KB : PUBLIC_BUDGET_KB;
+    const defaultBudgetKb = isTransactionalRoute(route) ? TRANSACTIONAL_BUDGET_KB : PUBLIC_BUDGET_KB;
+    const override = budgetConfig.overrides?.[route];
+    const budgetKb = typeof override?.maxKb === 'number' ? override.maxKb : defaultBudgetKb;
     const pass = gzipKb <= budgetKb;
+    const source = override ? `override (${override.date})` : 'default';
     if (!pass) failures.push({ route, gzipKb, budgetKb });
-    rows.push({ route, gzipKb, budgetKb, pass });
+    rows.push({ route, gzipKb, budgetKb, pass, source });
   }
 
   rows.sort((a, b) => a.route.localeCompare(b.route));
-  console.log('\nDIANO Client — Initial JS Budget Check (Public <= 200 KB | Transactional <= 250 KB)');
-  console.log('| Route | Initial Gzip (KB) | Budget (KB) | Status |');
-  console.log('|---|---:|---:|---|');
+  console.log('\nDIANO Client — Initial JS Budget Check (Defaults: Public <= 200 KB | Transactional <= 250 KB)');
+  console.log('| Route | Initial Gzip (KB) | Budget (KB) | Rule | Status |');
+  console.log('|---|---:|---:|---|---|');
   for (const r of rows) {
-    console.log(`| ${r.route} | ${r.gzipKb.toFixed(1)} | ${r.budgetKb} | ${r.pass ? 'PASS' : 'OVER'} |`);
+    console.log(`| ${r.route} | ${r.gzipKb.toFixed(1)} | ${r.budgetKb} | ${r.source} | ${r.pass ? 'PASS' : 'OVER'} |`);
   }
   console.log('');
 

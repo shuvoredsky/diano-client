@@ -1,15 +1,20 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
   buildListingUrl,
   hasActiveListingFilters,
   type ListingFilterState,
   type ListingSortOption,
-} from '../schemas/listing-params';
+} from '../lib/listing-url';
+
+const ListingFilterSheet = dynamic(
+  () => import('./listing-filter-sheet').then((m) => m.ListingFilterSheet),
+  { ssr: false }
+);
 
 const SORT_LABELS: Array<{ value: ListingSortOption; label: string }> = [
   { value: 'newest', label: 'Newest' },
@@ -254,21 +259,12 @@ export function ListingControls({ basePath, filters, total }: ListingControlsPro
         {filterForm('desktop-filter')}
       </aside>
 
-      {/* Mobile Filter Sheet */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent
-          side="left"
-          data-testid="mobile-filter-sheet"
-          className="w-[85vw] max-w-xs overflow-y-auto p-5"
-        >
-          <SheetHeader className="mb-4 p-0">
-            <SheetTitle className="font-display text-lg font-bold text-foreground">
-              Filter Products
-            </SheetTitle>
-          </SheetHeader>
+      {/* Mobile Filter Sheet (lazy-mounted on first open to keep initial JS lean) */}
+      {sheetOpen ? (
+        <ListingFilterSheet open={sheetOpen} onOpenChange={setSheetOpen}>
           {filterForm('mobile-filter')}
-        </SheetContent>
-      </Sheet>
+        </ListingFilterSheet>
+      ) : null}
     </div>
   );
 }

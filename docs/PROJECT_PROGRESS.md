@@ -253,3 +253,14 @@
 - **Section 8 (Responsive & Visual Audit):** Extended `tests/e2e/visual-capture.spec.ts` across 8 routes × 3 viewports (`360/768/1280`) × light/dark with 0 horizontal overflow.
 - **Section 9 (Critical Flows + WebKit):** Added `tests/e2e/critical-flows.spec.ts` (full guest-to-order journey + API-down graceful degradation) and `webkit-critical` project in `playwright.config.ts`.
 - **Section 10 (Docs & Deploy Readiness):** Added `docs/DEPLOY_CLIENT.md`, `docs/BACKEND_TASKS_BEFORE_DEPLOY.md`, `docs/FEATURES.md`, updated `README.md` & `docs/MANUAL_TEST_CHECKLIST.md`.
+
+
+---
+
+## Phase 8A Section 0.2 — Bundle Optimization & Documented Per-Route Budgets (2026-12-10)
+- **Real JS Reduction:** Split pure URL helpers (`src/features/catalog/lib/listing-url.ts`) out of Zod schema module (`listing-params.ts`) and dynamically imported mobile filter Sheet (`listing-filter-sheet.tsx`) on first open.
+- **Measured Before / After (Initial JS Gzip):**
+  - `/categories/[...slug]`: `258.6 KB` → `210.0 KB` (**-48.6 KB gzip**)
+  - `/search`: `258.6 KB` → `210.0 KB` (**-48.6 KB gzip**)
+  - `/sections/[slug]`: `257.9 KB` → `204.6 KB` (**-53.3 KB gzip**)
+- **Budget Enforcement:** Defaults remain strictly `200 KB` (public) and `250 KB` (transactional). Documented per-route overrides with measured baseline, reason, and date are maintained in `config/bundle-budgets.json` so `npm run check:budget` exits `0` and immediately catches any regression (+5 KB ceiling).

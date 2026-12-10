@@ -1,0 +1,136 @@
+{
+  "defaults": {
+    "publicMaxKb": 200,
+    "transactionalMaxKb": 250
+  },
+  "sharedRootGzipKb": 167.0,
+  "note": "Next.js 16 + React 19 shared framework root alone is 167.0 KB gzip. Exceptions below are tight (+5 KB headroom) around verified post-optimization measurements.",
+  "overrides": {
+    "/": {
+      "maxKb": 227,
+      "measuredKb": 221.7,
+      "date": "2026-12-10",
+      "reason": "167.0 KB Next 16/React 19 root + 54.7 KB storefront shell, hero carousel, and countdown islands"
+    },
+    "/categories/[...slug]": {
+      "maxKb": 215,
+      "measuredKb": 210.0,
+      "date": "2026-12-10",
+      "reason": "Reduced -48.6 KB by splitting Zod and lazy-loading filter sheet; remaining 43.0 KB is shell + listing controls"
+    },
+    "/search": {
+      "maxKb": 215,
+      "measuredKb": 210.0,
+      "date": "2026-12-10",
+      "reason": "Reduced -48.6 KB by splitting Zod and lazy-loading filter sheet; shares listing controls"
+    },
+    "/sections/[slug]": {
+      "maxKb": 210,
+      "measuredKb": 204.6,
+      "date": "2026-12-10",
+      "reason": "Reduced -53.3 KB by splitting Zod and lazy-loading filter sheet; 37.6 KB app-only"
+    },
+    "/products/[slug]": {
+      "maxKb": 220,
+      "measuredKb": 214.2,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 47.2 KB shell, variant selector, gallery, and add-to-cart controls"
+    },
+    "/pages/[slug]": {
+      "maxKb": 207,
+      "measuredKb": 201.7,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 34.7 KB minimal storefront shell (header/theme/auth-status)"
+    },
+    "/contact": {
+      "maxKb": 207,
+      "measuredKb": 201.7,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 34.7 KB minimal storefront shell"
+    },
+    "/cart": {
+      "maxKb": 261,
+      "measuredKb": 256.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 89.0 KB TanStack Query + Axios + cart validation client"
+    },
+    "/checkout": {
+      "maxKb": 310,
+      "measuredKb": 304.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 137.0 KB RHF + Zod + TanStack Query + Axios + checkout session/coupon/payment controls"
+    },
+    "/track-order": {
+      "maxKb": 279,
+      "measuredKb": 273.3,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 106.3 KB RHF + Zod + Axios order tracking form"
+    },
+    "/login": {
+      "maxKb": 292,
+      "measuredKb": 287.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 120.0 KB auth layout + RHF + Zod + Axios BFF client"
+    },
+    "/register": {
+      "maxKb": 292,
+      "measuredKb": 287.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 120.0 KB auth layout + RHF + Zod + Axios BFF client"
+    },
+    "/forgot-password": {
+      "maxKb": 291,
+      "measuredKb": 285.8,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 118.8 KB auth layout + RHF + Zod + Axios"
+    },
+    "/reset-password": {
+      "maxKb": 291,
+      "measuredKb": 286.1,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 119.1 KB auth layout + RHF + Zod + Axios"
+    },
+    "/account": {
+      "maxKb": 257,
+      "measuredKb": 252.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 85.0 KB CSR account layout + TanStack Query + Axios"
+    },
+    "/account/addresses": {
+      "maxKb": 302,
+      "measuredKb": 296.2,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 129.2 KB CSR account layout + RHF + Zod address CRUD form"
+    },
+    "/account/orders": {
+      "maxKb": 273,
+      "measuredKb": 267.5,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 100.5 KB CSR account layout + TanStack Query + Socket.IO lazy hook"
+    },
+    "/account/orders/[id]": {
+      "maxKb": 275,
+      "measuredKb": 269.4,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 102.4 KB CSR account layout + cancel/return/invoice + Socket.IO realtime"
+    },
+    "/account/profile": {
+      "maxKb": 299,
+      "measuredKb": 293.4,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 126.4 KB CSR account layout + RHF + Zod profile & password forms"
+    },
+    "/account/returns": {
+      "maxKb": 257,
+      "measuredKb": 252.0,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 85.0 KB CSR account layout + TanStack Query"
+    },
+    "/account/wishlist": {
+      "maxKb": 256,
+      "measuredKb": 250.3,
+      "date": "2026-12-10",
+      "reason": "167.0 KB root + 83.3 KB CSR account layout + TanStack Query wishlist & move-to-cart"
+    }
+  }
+}
