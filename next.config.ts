@@ -87,6 +87,11 @@ const nextConfig: NextConfig = {
       { source: '/reset-password', headers: noStoreHeader },
       { source: '/verify-email', headers: noStoreHeader },
       { source: '/track-order', headers: noStoreHeader },
+      { source: '/cart', headers: noStoreHeader },
+      { source: '/checkout', headers: noStoreHeader },
+      { source: '/checkout/:path*', headers: noStoreHeader },
+      { source: '/payment/:path*', headers: noStoreHeader },
+      { source: '/order/:path*', headers: noStoreHeader },
       { source: '/api/auth/:path*', headers: noStoreHeader },
     ];
   },

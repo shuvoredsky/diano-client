@@ -169,6 +169,48 @@ describe('Same-Origin API Proxy (/api/proxy/[...path])', () => {
     expect(forwardedHeaders.get('transfer-encoding')).toBeNull();
   });
 
+  it('bridges HttpOnly diano_checkout_secret into POST /orders body (GAP-C27) and GET /payments/:id/status x-guest-token (GAP-C28)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: { id: 'ord-2' } }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await POST(
+      makeRequest('orders', {
+        method: 'POST',
+        headers: {
+          origin: 'http://localhost:3000',
+          'content-type': 'application/json',
+          'idempotency-key': 'idem-2',
+          cookie: 'diano_checkout_secret=secret-from-cookie',
+        },
+        body: JSON.stringify({ checkoutSessionId: 'chk-1' }),
+      }),
+      { params: Promise.resolve({ path: ['orders'] }) }
+    );
+    const forwardedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}')) as {
+      guestSecretToken?: string;
+    };
+    expect(forwardedBody.guestSecretToken).toBe('secret-from-cookie');
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: { paymentStatus: 'PAID' } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await GET(
+      makeRequest('payments/ord-2/status', {
+        method: 'GET',
+        headers: { cookie: 'diano_checkout_secret=secret-from-cookie' },
+      }),
+      { params: Promise.resolve({ path: ['payments', 'ord-2', 'status'] }) }
+    );
+    const statusHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Headers;
+    expect(statusHeaders.get('x-guest-token')).toBe('secret-from-cookie');
+  });
+
   it('enforces Set-Cookie scope (Path=/api/proxy, HttpOnly, Secure in prod) and never relays refresh cookie', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     const headers = new Headers({ 'content-type': 'application/json' });

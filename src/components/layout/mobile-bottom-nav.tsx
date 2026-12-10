@@ -4,12 +4,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react';
 import { OPEN_MOBILE_DRAWER_EVENT } from './store-header';
+import { useStorefrontAuth } from '@/lib/auth/storefront-auth';
 import { cn } from '@/lib/utils';
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const { cartCount } = useStorefrontAuth();
 
-  if (pathname?.startsWith('/checkout')) {
+  if (
+    pathname?.startsWith('/checkout') ||
+    pathname?.startsWith('/payment') ||
+    pathname?.startsWith('/order/')
+  ) {
     return null;
   }
 
@@ -59,17 +65,25 @@ export function MobileBottomNav() {
 
         <Link
           href="/cart"
-          prefetch={false}
           aria-current={pathname === '/cart' ? 'page' : undefined}
-          className={navItemClass(pathname === '/cart')}
+          className={cn(navItemClass(pathname === '/cart'), 'relative')}
         >
-          <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+          <span className="relative inline-flex">
+            <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+            {cartCount > 0 ? (
+              <span
+                data-testid="mobile-cart-count"
+                className="absolute -top-1.5 -right-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-white"
+              >
+                {cartCount}
+              </span>
+            ) : null}
+          </span>
           <span>Cart</span>
         </Link>
 
         <Link
           href="/account"
-          prefetch={false}
           aria-current={pathname?.startsWith('/account') ? 'page' : undefined}
           className={navItemClass(Boolean(pathname?.startsWith('/account')))}
         >

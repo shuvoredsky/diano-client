@@ -65,6 +65,10 @@ describe('server-client cache flag safety', () => {
     expect(noStoreSources).toContain('/account/:path*');
     expect(noStoreSources).toContain('/login');
     expect(noStoreSources).toContain('/register');
+    expect(noStoreSources).toContain('/cart');
+    expect(noStoreSources).toContain('/checkout');
+    expect(noStoreSources).toContain('/payment/:path*');
+    expect(noStoreSources).toContain('/order/:path*');
     expect(noStoreSources).toContain('/api/auth/:path*');
   });
 });
