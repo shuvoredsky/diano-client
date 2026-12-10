@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:live": "vitest run --config vitest.live.config.ts",
+    "test:live:concurrency": "vitest run --config vitest.live-concurrency.config.ts",
     "test:e2e": "playwright test --project=chromium-dev --project=chromium-prod-smoke",
     "test:e2e:webkit": "playwright test --project=webkit-critical",
     "api:types": "node scripts/generate-api-types.mjs",
