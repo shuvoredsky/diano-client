@@ -49,3 +49,25 @@ All public storefront routes fetch directly from `API_BASE_URL` via `src/lib/api
   npm run perf:lighthouse
   ```
   JSON reports are written to `lighthouse-reports/` (gitignored) and a Markdown summary table is printed to stdout.
+
+
+---
+
+## 5. Phase 8A Real Lighthouse Run (2026-12-10, `lighthouse` devDependency)
+Executed `node scripts/run-lighthouse.mjs --form=mobile` and `--form=desktop` against `next start` + mock API (`127.0.0.1:4010`).
+
+| Route | Form | Perf | A11y | BP | SEO | Notes |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| `/` | mobile | N/A (`NO_NAVSTART`) | 96 | 96 | 100 | Public route SEO 100 |
+| `/categories/men` | mobile | N/A (`NO_NAVSTART`) | 100 | 96 | 100 | Public route SEO 100 |
+| `/cart` | mobile | N/A (`NO_NAVSTART`) | 96 | 100 | 63 | SEO 63 expected (`noindex` intentional) |
+| `/checkout` | mobile | N/A (`NO_NAVSTART`) | 96 | 92 | 63 | SEO 63 expected (`noindex` intentional) |
+| `/track-order` | mobile | N/A (`NO_NAVSTART`) | 100 | 96 | 63 | SEO 63 expected (`noindex` intentional) |
+| `/` | desktop | N/A (`NO_NAVSTART`) | 100 | 100 | 100 | — |
+| `/categories/men` | desktop | N/A (`NO_NAVSTART`) | 100 | 96 | 100 | — |
+| `/cart` | desktop | N/A (`NO_NAVSTART`) | 100 | 100 | 63 | `noindex` intentional |
+| `/checkout` | desktop | N/A (`NO_NAVSTART`) | 100 | 92 | 63 | `noindex` intentional |
+| `/track-order` | desktop | N/A (`NO_NAVSTART`) | 100 | 96 | 63 | `noindex` intentional |
+
+- **Production Bug Caught & Fixed by Lighthouse:** Initial run returned HTTP `500` (`DYNAMIC_SERVER_USAGE`) on `/products/emerald-cotton-panjabi` under `next start` because `generateStaticParams` conflicted with `searchParams` (`?reviewsPage=`). Removed `generateStaticParams` (kept `getCached` with `revalidate: 120` + tags) → verified HTTP `200` on `/products/emerald-cotton-panjabi` and `?reviewsPage=2`.
+- **Honest Trace Note:** Lighthouse v13 trace recording returned `NO_NAVSTART` when driven against Playwright's `chromium-1255` headless shell on Windows, so Perf/LCP/CLS/TBT are reported as `N/A` rather than fabricated. Run `npm run perf:lighthouse` with a full desktop Chrome binary (`CHROME_PATH`) for trace-based Perf/LCP/CLS/TBT numbers.

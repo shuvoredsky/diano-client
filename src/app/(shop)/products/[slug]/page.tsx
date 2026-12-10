@@ -10,7 +10,6 @@ import { getCachedCategories } from '@/lib/api/shell-data';
 import {
   getProductBySlug,
   getProductReviews,
-  getStaticProductSlugs,
 } from '@/features/catalog/api/catalog-api';
 import {
   buildBreadcrumbJsonLd,
@@ -25,7 +24,6 @@ import { ProductReviewsSection } from '@/features/catalog/components/product-rev
 import { RelatedProductsSection } from '@/features/catalog/components/related-products-section';
 
 export const revalidate = 120;
-export const dynamicParams = true;
 
 export async function generateMetadata({
   params,
@@ -36,11 +34,6 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
   if (!product) return { title: 'Product Not Found' };
   return buildProductMetadata(product);
-}
-
-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
-  const slugs = await getStaticProductSlugs(20);
-  return slugs.map((slug) => ({ slug }));
 }
 
 export default async function ProductDetailPage({
