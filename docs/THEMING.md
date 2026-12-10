@@ -34,3 +34,4 @@ This evaluates all 12 critical light and dark token pairs (`foreground/backgroun
 
 - Dark surfaces (`--background`, `--card`, `--mint`, `--secondary`, `--border`) mix `14%–38%` of `--brand-primary` into deep charcoal (`#080f0c`–`#152922`), keeping the dark theme cohesive with any chosen brand hue without glowing or washing out.
 - Dark `--primary` uses `--brand-accent` (bright, `>= 7:1` against dark surfaces), while `--primary-deep` (`bg-forest`) stays `--brand-primary` so white text on buttons/badges remains `>= 4.5:1`.
+

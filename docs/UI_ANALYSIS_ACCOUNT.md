@@ -83,3 +83,4 @@ Verified files present in `docs/references/`:
   - Crisp 5-column desktop product card density inside `ProductCarousel`, subtle card borders & full-width bottom `"View details"` button bar matching reference card hierarchy (without faking Add to Cart).
   - Compact circular category strip with centered labels and circular arrow buttons.
 - **Omitted (Gaps):** Brand strip (`GAP-C14`), Customer testimonials (`GAP-C15`), Outlets (`GAP-C12`), App download (`GAP-C16`), Newsletter (`GAP-C11`).
+

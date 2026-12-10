@@ -11,3 +11,4 @@ export interface PendingGuestIntent {
   productSlug: string;
   expiresAt: number;
 }
+

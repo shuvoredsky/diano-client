@@ -35,3 +35,4 @@ describe('DIANO Brand Color System & WCAG AA Contrast', () => {
     document.documentElement.style.removeProperty('--brand-primary');
   });
 });
+

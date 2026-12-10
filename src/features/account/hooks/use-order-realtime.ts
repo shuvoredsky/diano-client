@@ -68,3 +68,4 @@ export function useOrderRealtime(enabled = true) {
     };
   }, [enabled, isAuthenticated, queryClient]);
 }
+

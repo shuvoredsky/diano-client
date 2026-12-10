@@ -39,3 +39,4 @@ export const returnRequestSchema = z.object({
 export type ProfileFormValues = z.infer<typeof profileSchema>;
 export type AddressFormValues = z.infer<typeof addressSchema>;
 export type ReturnRequestFormValues = z.infer<typeof returnRequestSchema>;
+
