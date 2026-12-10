@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { handlePhase5Route, resetPhase5State } from './phase5-routes.mjs';
+import { handlePhase6Route, resetPhase6State } from './phase6-routes.mjs';
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010);
 
@@ -423,6 +424,7 @@ const server = http.createServer(async (req, res) => {
       };
       if (next.resetState !== false) {
         resetPhase5State();
+        resetPhase6State();
       }
       sendJson(res, 200, { ok: true, scenario });
     } catch {
@@ -589,6 +591,11 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { success: false, message: 'Product not found' });
     }
     return sendJson(res, 200, { success: true, data: found });
+  }
+
+  const handledPhase6 = await handlePhase6Route(req, res, url, scenario, CATALOG_PRODUCTS);
+  if (handledPhase6 !== false) {
+    return;
   }
 
   const handledPhase5 = await handlePhase5Route(req, res, url, scenario, CATALOG_PRODUCTS);
