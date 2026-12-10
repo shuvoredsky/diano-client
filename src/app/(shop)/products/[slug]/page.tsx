@@ -102,18 +102,20 @@ export default async function ProductDetailPage({
       />
       <Breadcrumbs items={breadcrumbItems} />
 
-      {/* Main 2-column PDP layout */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
-        <ImageGallery images={galleryImages} productName={product.name} />
-        <ProductPurchasePanel product={product} />
+      {/* Main 5/7 PDP layout aligned to reference */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div className="lg:col-span-5">
+          <ImageGallery images={galleryImages} productName={product.name} />
+        </div>
+        <div className="space-y-6 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-sm)] sm:p-7 lg:col-span-7">
+          <ProductPurchasePanel product={product} />
+          <ProductDetailsTabs
+            sanitizedDescription={sanitizeHtml(product.description)}
+            specEntries={specEntries}
+            reviewCount={reviewsInitial.summary.totalReviews}
+          />
+        </div>
       </div>
-
-      {/* Sanitized Description & Specifications Tabs */}
-      <ProductDetailsTabs
-        sanitizedDescription={sanitizeHtml(product.description)}
-        specEntries={specEntries}
-        reviewCount={reviewsInitial.summary.totalReviews}
-      />
 
       {/* Reviews (Streaming SSR with pagination) */}
       <div id="reviews">

@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 import { ProductCard } from '@/components/shared/product-card';
-import { SectionHeader } from '@/components/shared/section-header';
+import { WishlistToggleButton } from '@/components/shared/wishlist-toggle-button';
 import { getRelatedProducts } from '../api/catalog-api';
 
 export interface RelatedProductsSectionProps {
@@ -16,13 +15,17 @@ export async function RelatedProductsSection({ slug }: RelatedProductsSectionPro
     <section
       aria-label="Related products"
       data-testid="pdp-related-section"
-      className="space-y-5 border-t border-border pt-10"
+      className="space-y-6 border-t border-border pt-10"
     >
-      <SectionHeader title="You May Also Like" subtitle="Similar styles from DIANO" />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {related.slice(0, 4).map((product) => {
+      <div className="flex flex-col items-center space-y-1.5 text-center">
+        <h2 className="font-display text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+          Related Products
+        </h2>
+        <div className="h-0.5 w-12 rounded-full bg-primary" aria-hidden="true" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {related.slice(0, 5).map((product) => {
           const productHref = `/products/${encodeURIComponent(product.slug)}`;
-          const loginReturnHref = `/login?returnTo=${encodeURIComponent(productHref)}`;
 
           return (
             <ProductCard
@@ -38,19 +41,18 @@ export async function RelatedProductsSection({ slug }: RelatedProductsSectionPro
               inStock={product.inStock}
               isSale={product.isSale}
               wishlistSlot={
-                <Link
-                  href={loginReturnHref}
-                  prefetch={false}
-                  aria-label={`Sign in to save ${product.name} to wishlist`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-mint hover:text-forest"
-                >
-                  <Heart className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                <WishlistToggleButton
+                  variantId={product.defaultVariantId}
+                  productId={product.id}
+                  productSlug={product.slug}
+                  productName={product.name}
+                  price={product.price}
+                />
               }
               quickAddSlot={
                 <Link
                   href={productHref}
-                  className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-forest hover:bg-mint hover:text-forest"
+                  className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary/10 px-3 text-xs font-semibold text-forest transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-primary/15 dark:text-primary dark:hover:bg-primary dark:hover:text-primary-foreground"
                 >
                   View details
                 </Link>

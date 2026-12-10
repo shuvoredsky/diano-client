@@ -71,3 +71,13 @@ Compared against the live Home storefront (`src/app/(shop)/page.tsx`, `src/compo
 | **Product Card Rhythm** | Clean card border, subtle lift on hover, consistent bottom action bar | Card with inline right-aligned action next to price | Upgrade `ProductCard` with a crisp `hover:border-primary/40 hover:shadow-md` lift, clean price row, and dedicated bottom action row (`border-t border-border/60 pt-2.5`) when `quickAddSlot` is provided so `"View details"` spans cleanly across cards. |
 | **Dynamic Ordered Sections, Streaming, LCP, Skeletons** | Stacked horizontal rows | Independent `SectionBoundary` + `ProductRowSkeleton` + `LazyOnView` + LCP priority on Hero slide 0 | **Preserved 100%** (no regressions to streaming, CLS, or LCP). |
 | **Omitted Blocks (GAPs)** | Brands strip, testimonials, outlets, app download, newsletter | Omitted | **Remain omitted** (`GAP-C14`..`GAP-C18`); no hardcoded or fake blocks. |
+
+
+---
+
+## Phase 6 Sec 0.4 — Screenshot-Verified Visual Alignment (`gofullpage-shoppingzonebd-bd-2026-12-07-12_07_41.png`)
+
+Concrete visual inspection differences applied with real data and DIANO brand tokens:
+1. **Section Header Typography & Rhythm (`section-header.tsx`):** Upgraded heading to crisp uppercase editorial tracking (`text-base sm:text-lg font-extrabold uppercase tracking-wide`) with bottom hairline border and subtle right-aligned bordered pill `"View all →"`.
+2. **Product Card Anatomy (`product-card.tsx`, `home-product-row.tsx`):** Fixed 2-line title minimum height (`min-h-[2.4rem] text-[13px] leading-snug`) so prices align horizontally across all 5-column rows; full-width primary-tinted bottom CTA bar (`h-9 w-full justify-center rounded-lg bg-primary/10 text-forest hover:bg-primary hover:text-primary-foreground dark:bg-primary/15 dark:text-primary dark:hover:bg-primary dark:hover:text-primary-foreground`) matching the reference's crisp bottom action strip while staying 100% on DIANO mint brand tokens.
+3. **Preserved:** Dynamic ordered sections, streaming `SectionBoundary`, zero-CLS skeletons, hero slide-0 LCP `priority`, and omitted GAP blocks (`GAP-C14..18`).

@@ -82,3 +82,13 @@ Compared against the live Product Detail page (`src/app/(shop)/products/[slug]/p
 | **Description & Specifications** | Tabbed / scannable section with collapsible `"Show more"` for long descriptions | Side-by-side static prose + `<dl>` | Create `ProductDetailsTabs` (`src/features/catalog/components/product-details-tabs.tsx`) with accessible `tablist` (`Description`, `Specifications` when real specs exist, plus jump link to `#reviews`) and `"Show more / Show less"` toggle when sanitized HTML exceeds 420 chars. |
 | **Sticky Mobile Purchase Bar** | Price + primary CTA reachable while scrolling on mobile | None | Add a lightweight `lg:hidden` sticky mobile bar inside `ProductPurchasePanel` docked above the mobile bottom nav (`bottom-16`), showing selected variant `PriceText` + honest disabled `"Add to cart — Available soon"` button (no duplicate quantity stepper). |
 | **Omitted Blocks (GAPs)** | Size chart modal, WhatsApp order button, delivery charge estimator widget | Omitted | **Remain omitted** (no backend size-chart or WhatsApp CTA fields); checkout/shipping estimator arrives in Phase 6. |
+
+
+---
+
+## Phase 6 Sec 0.4 — Screenshot-Verified PDP Visual Alignment (`gofullpage-shoppingzonebd-bd-product-...png`)
+
+Concrete visual inspection differences applied with real data and DIANO brand tokens:
+1. **5/7 Split Layout (`products/[slug]/page.tsx`):** Switched desktop PDP grid from `lg:grid-cols-2` to `lg:grid-cols-12` (`lg:col-span-5` gallery with portrait main image + horizontal thumbs, `lg:col-span-7` elevated rounded info card).
+2. **Info Column Order & Price Block (`product-purchase-panel.tsx`):** Tightened right-column vertical rhythm inside a single elevated `rounded-2xl border border-border bg-card p-6 sm:p-7` card: Title → inline `Code: <SKU> [Copy]` → clean prominent price & stock badges (removed heavy double-nested card box) → compact variant chips (`h-9 min-w-10 rounded-lg`) → inline `Quantity:` row → 2-column CTA bar (`Add to cart` + `Wishlist`) → integrated hairline-separated Description & Specifications tabs with `"Show more"` clamp.
+3. **Related Products (`related-products-section.tsx`):** Centered editorial heading (`Related Products`) with brand underline + 5-column desktop grid (`lg:grid-cols-4 xl:grid-cols-5`) + full-width bottom CTA on cards + real `WishlistToggleButton`.

@@ -105,7 +105,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <Link
           href={href}
-          className="line-clamp-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
+          className="line-clamp-2 min-h-[2.35rem] text-[13px] leading-snug font-semibold text-foreground transition-colors hover:text-primary"
         >
           {name}
         </Link>

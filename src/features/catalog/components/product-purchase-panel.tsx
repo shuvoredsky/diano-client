@@ -104,7 +104,7 @@ export function ProductPurchasePanel({ product }: ProductPurchasePanelProps) {
       </div>
 
       {/* Price Block (Decimal strings only) */}
-      <div className="rounded-2xl border border-border bg-card p-4" data-testid="pdp-price-block">
+      <div className="space-y-2.5 border-y border-border/70 py-4" data-testid="pdp-price-block">
         <PriceText
           price={displayPrice}
           compareAtPrice={displayCompareAt}

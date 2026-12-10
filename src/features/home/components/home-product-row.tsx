@@ -52,7 +52,7 @@ export function HomeProductRow({ ariaLabel, products }: HomeProductRowProps) {
             quickAddSlot={
               <Link
                 href={productHref}
-                className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-forest hover:bg-mint hover:text-forest"
+                className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary/10 px-3 text-xs font-semibold text-forest transition-colors hover:bg-primary hover:text-primary-foreground dark:bg-primary/15 dark:text-primary dark:hover:bg-primary dark:hover:text-primary-foreground"
               >
                 View details
               </Link>

@@ -24,12 +24,12 @@ export function SectionHeader({
         className
       )}
     >
-      <div className="space-y-1.5">
-        <h2 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+      <div className="space-y-1">
+        <h2 className="font-display text-base font-extrabold tracking-wide text-foreground uppercase sm:text-lg">
           {title}
         </h2>
         <div className="h-0.5 w-10 rounded-full bg-primary" aria-hidden="true" />
-        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-muted-foreground sm:text-sm">{subtitle}</p>}
       </div>
       {viewAllHref && (
         <Link
