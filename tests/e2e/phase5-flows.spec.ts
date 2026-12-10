@@ -21,7 +21,7 @@ test.describe('Phase 5 — Auth, Account, Wishlist, Reviews, Track Order & Brand
   }) => {
     // 1. Protected route redirects to /login?returnTo=%2Faccount
     await page.goto('/account');
-    await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount/);
+    await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount/, { timeout: 15000 });
 
     // Phone tab exists and is disabled with Coming soon
     const phoneTab = page.getByRole('tab', { name: /phone/i });
@@ -90,13 +90,70 @@ test.describe('Phase 5 — Auth, Account, Wishlist, Reviews, Track Order & Brand
     await page.getByRole('button', { name: /submit review/i }).click();
     await expect(page.getByTestId('review-submit-error')).toContainText(/already reviewed/i);
 
-    // Account addresses CRUD
-    await page.goto('/account/addresses');
-    await expect(page.getByText(/house 14, road 7, banani/i)).toBeVisible();
+    // Non-purchaser -> 403 forbidden error
+    await setScenario('review-forbidden', 0, false);
+    await page.getByLabel(/your review/i).fill('Attempting review without verified purchase.');
+    await page.getByRole('button', { name: /submit review/i }).click();
+    await expect(page.getByTestId('review-submit-error')).toContainText(/verified/i);
+    await setScenario('default', 0, false);
 
-    // Account orders list -> detail -> cancel pending COD order
+    // Wishlist add/remove verification on /account/wishlist
+    await page.goto('/account/wishlist');
+    await expect(page.getByText('Emerald Cotton Panjabi')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /remove/i }).first().click();
+    await expect(page.getByText(/wishlist is empty/i)).toBeVisible();
+  });
+
+  test('account addresses CRUD (add/edit/delete), mock Socket.IO order:status push, and COD order cancel', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByLabel(/email address/i).fill('customer@diano.com');
+    await page.getByLabel(/^password$/i).fill('Password@123');
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 });
+
+    // Full Account Addresses CRUD (Add -> Edit -> Delete)
+    await page.goto('/account/addresses');
+    await expect(page.getByText(/house 14, road 7, banani/i)).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('add-address-btn').click();
+    await page.getByLabel(/full name/i).fill('Office Reception');
+    await page.getByLabel(/phone/i).fill('01812345678');
+    await page.getByLabel(/address line/i).fill('Level 5, Gulshan Avenue');
+    await page.getByLabel(/district/i).fill('Dhaka');
+    await page.getByLabel(/city/i).fill('Gulshan');
+    await page.getByRole('button', { name: /save address/i }).click();
+    await expect(page.getByText(/level 5, gulshan avenue/i)).toBeVisible();
+
+    // Edit newly added address
+    await page.getByRole('button', { name: /edit/i }).last().click();
+    await page.getByLabel(/address line/i).fill('Level 6, Gulshan Avenue');
+    await page.getByRole('button', { name: /update address|save address/i }).click();
+    await expect(page.getByText(/level 6, gulshan avenue/i)).toBeVisible();
+
+    // Delete newly added address
+    await page.getByRole('button', { name: /delete/i }).last().click();
+    await expect(page.getByText(/level 6, gulshan avenue/i)).not.toBeVisible();
+
+    // Mock Socket.IO order:status live update on /account/orders
+    await page.routeWebSocket(/\/socket\.io\//, (ws) => {
+      ws.send('0{"sid":"mock-sid","upgrades":[],"pingInterval":25000,"pingTimeout":20000}');
+      ws.onMessage((msg) => {
+        if (String(msg).startsWith('40')) {
+          ws.send('40{"sid":"ns-sid"}');
+          ws.send(
+            '42["order:status",{"id":"ord-1","type":"order:status","orderNumber":"DNO-2026-1001","status":"SHIPPED","summary":"Order DNO-2026-1001 shipped via courier!"}]'
+          );
+        }
+      });
+    });
+
+    // Account orders list -> socket toast -> detail -> cancel pending COD order
     await page.goto('/account/orders');
-    await expect(page.getByText('DNO-2026-1001')).toBeVisible();
+    await expect(page.getByTestId('order-row-DNO-2026-1001')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/order dno-2026-1001 shipped via courier/i)).toBeVisible({
+      timeout: 8000,
+    });
     await page.getByRole('link', { name: /view details|DNO-2026-1001/i }).first().click();
     await expect(page).toHaveURL(/\/account\/orders\/ord-1/);
     await page.getByTestId('cancel-order-trigger').click();

@@ -413,15 +413,13 @@ export async function handlePhase5Route(req, res, url, scenario, catalogProducts
       state.nextId += 1;
       const addr = {
         id: `addr-${state.nextId}`,
-        label: String(body.label ?? 'Office'),
+        type: String(body.type ?? 'SHIPPING'),
         fullName: String(body.fullName ?? user.name),
         phone: String(body.phone ?? '01712345678'),
-        addressLine1: String(body.addressLine1 ?? ''),
-        addressLine2: body.addressLine2 ? String(body.addressLine2) : '',
+        addressLine: String(body.addressLine ?? body.addressLine1 ?? ''),
         area: String(body.area ?? 'Gulshan'),
         city: String(body.city ?? 'Dhaka'),
         district: String(body.district ?? 'Dhaka'),
-        division: String(body.division ?? 'Dhaka'),
         postalCode: String(body.postalCode ?? '1212'),
         isDefault: Boolean(body.isDefault),
       };
@@ -507,6 +505,12 @@ export async function handlePhase5Route(req, res, url, scenario, catalogProducts
   if (p.startsWith('/api/v1/products/') && p.endsWith('/reviews') && method === 'POST') {
     const user = getAuthUser(req);
     if (!user) return sendJsonWithHeaders(res, 401, { success: false, message: 'Unauthorized' });
+    if (scenario.mode === 'review-forbidden') {
+      return sendJsonWithHeaders(res, 403, {
+        success: false,
+        message: 'Only verified purchasers of this product can submit a review.',
+      });
+    }
     const slug = decodeURIComponent(p.slice('/api/v1/products/'.length, -'/reviews'.length));
     const key = `${user.id}:${slug}`;
     if (state.reviewedByUserSlug.has(key)) {
