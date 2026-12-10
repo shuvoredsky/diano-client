@@ -165,16 +165,43 @@ async function handleProxy(
     upstreamHeaders.set('cookie', cookiePairs.join('; '));
   }
 
+  // GAP-C28 bridge: forward HttpOnly guest cookie as x-guest-token for payment endpoints
+  const checkoutSecretCookie = request.cookies.get('diano_checkout_secret')?.value;
+  const cartTokenCookie = request.cookies.get('diano_cart_token')?.value;
+  if (joinedPath.startsWith('payments/') && !upstreamHeaders.has('x-guest-token')) {
+    const guestVal = checkoutSecretCookie || cartTokenCookie;
+    if (guestVal) upstreamHeaders.set('x-guest-token', guestVal);
+  }
+
   const userAgent = request.headers.get('user-agent');
   if (userAgent) upstreamHeaders.set('user-agent', userAgent);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const body = hasBody ? await request.arrayBuffer() : undefined;
+  let body: BodyInit | undefined = hasBody ? await request.arrayBuffer() : undefined;
+
+  // GAP-C27 bridge: inject guestSecretToken from HttpOnly cookie on POST /orders when absent
+  if (
+    joinedPath === 'orders' &&
+    request.method === 'POST' &&
+    checkoutSecretCookie &&
+    body instanceof ArrayBuffer &&
+    body.byteLength > 0
+  ) {
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(body)) as Record<string, unknown>;
+      if (!parsed.guestSecretToken) {
+        parsed.guestSecretToken = checkoutSecretCookie;
+        body = JSON.stringify(parsed);
+      }
+    } catch {
+      // Leave non-JSON body untouched
+    }
+  }
 
   const upstreamRes = await fetch(targetUrl.toString(), {
     method: request.method,
     headers: upstreamHeaders,
-    body: body && body.byteLength > 0 ? body : undefined,
+    body: body && (typeof body === 'string' ? body.length > 0 : body.byteLength > 0) ? body : undefined,
     cache: 'no-store',
   });
 

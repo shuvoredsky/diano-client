@@ -97,8 +97,8 @@
   --ring: var(--brand-accent);
 
   /* Status & Feedback — Dark */
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --destructive: #f87171;
+  --destructive-foreground: #091a13;
   --success: var(--brand-accent);
   --warning: #f59e0b;
 
