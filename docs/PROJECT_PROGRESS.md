@@ -194,3 +194,27 @@
 | `/products/[slug]` | 365.8 KB | **213.8 KB** | 46.8 KB | 3.7 KB | **-152.0 KB** |
 | `/pages/[slug]` | 308.0 KB | **200.5 KB** | 33.5 KB | 3.7 KB | **-107.5 KB** |
 | `/track-order` | 355.5 KB | **272.3 KB** | 105.3 KB | 3.7 KB | **-83.2 KB** |
+
+
+---
+
+## Phase 6 — Cart, Checkout & Payment (Completed)
+
+### Key Deliverables
+- **Section 0 (Phase 5 Fixes):** Scoped `AppProviders` out of root layout (`/` initial JS dropped **328.7 → 221.6 KB**, `/products/[slug]` **365.8 → 214.1 KB**), upgraded `bundle-report.mjs` to separate Initial vs Lazy JS, added `docs/references/` and `tests/e2e/__screens__/` to `.gitignore` + `.gitattributes` LF normalization, closed all Phase 5 E2E gaps (403 review, wishlist remove, full address CRUD, mock Socket.IO push), and applied deep Home & PDP screenshot-verified alignment.
+- **Section 1–3 (Cart):** `src/features/cart/` (types, API, TanStack Query optimistic hooks + rollback), dynamic `MiniCartDrawer`, lightweight `AddToCartButton` enabled on PDP, wishlist `Move to cart`, single-flight guest cart merge on login (`POST /cart/merge`), and `/cart` page with `POST /cart/validate` warnings & blocking checkout guard.
+- **Section 4–5 (Checkout, Payment & Confirmation):** Minimal `(checkout)/layout.tsx` (no mega-menu/bottom nav), `/checkout` (session lifecycle, expiry recovery, logged-in prefill + saved addresses, free-text BD district/area matching `checkout.validation.ts`, server shipping methods, COD + SSLCOMMERZ, coupons, explicit consent-gated checkout events, synchronous double-submit lock + `IdempotencyKeyManager`, allowlisted SSLCOMMERZ HTTPS gateway redirect), proxy `GAP-C27`/`GAP-C28` HttpOnly cookie bridges, `/payment/result` (strips URL params immediately, ALWAYS verifies truth via `GET /payments/:orderId/status`, bounded pending poll, Retry Payment), and `/order/confirmation` (non-PII 30m `sessionStorage` snapshot + safe fallback).
+- **Section 6–8 (Nav, Security & Docs):** Wired mobile bottom nav cart badge, added `Cache-Control: private, no-store` on `/cart`, `/checkout*`, `/payment/*`, `/order/*`, extended mock API contract guard, and created `docs/MANUAL_TEST_CHECKLIST.md`.
+
+### Prefetch Checklist Update
+- [x] `/cart` (Phase 6)
+- [x] `/account` (Phase 6)
+- [ ] `/checkout` (intentionally NOT prefetched to avoid premature session/private triggers)
+
+### Verification Results (Phase 6)
+- `npm run typecheck`: PASS (0 errors)
+- `npm run lint`: PASS (0 errors, 0 warnings)
+- `npm run check:contrast`: PASS (12/12 light & dark WCAG AA pairs)
+- `npm test` (Vitest full run): **26/26 files, 92/92 tests PASSED** (0 failed, 0 skipped)
+- `npm run test:e2e`: **1/1 `chromium-prod-smoke` PASSED**, **5/5 Phase 6 E2E specs PASSED**, **5/5 Phase 5 E2E specs PASSED**, **7/7 Home + Visual Capture PASSED**
+- `npm run build`: PASS (20/20 static pages generated)

@@ -73,3 +73,11 @@ Every data-driven page section is an independent async Server Component wrapped 
   - **Caching:** Explicitly `Cache-Control: private, no-store`; never passed through `getCached()` or ISR.
   - **Auth Guard:** `AuthGuard` renders a dimension-matched skeleton (`data-testid="auth-guard-skeleton"`) while `status === 'loading'` and redirects anonymous users without flashing protected content.
   - **Realtime Socket:** `socket.io-client` is mounted ONLY inside authenticated `/account/orders` and `/account/orders/[id]` pages via `useOrderRealtime()`, never for guests, and disconnects cleanly on unmount/logout.
+
+
+---
+
+## Phase 6 — Cart, Checkout & Payment Loading & Caching Notes (Appended)
+- **Root Layout Slimming:** `src/app/layout.tsx` mounts ONLY `ThemeProvider`. `AppProviders` (`StoreProvider` + `QueryProvider` + `AuthProvider` + `Toaster`) is scoped strictly to `(auth)`, `(account)`, `(checkout)`, and `/cart` (`QueryProvider`). Storefront `(shop)` pages use the ~2.5 KB zero-dependency `StorefrontAuthProvider` (native `fetch`, no `axios`/`redux`/`react-query`).
+- **Lazy Islands:** `MiniCartDrawer`, `MobileCategoryDrawer`, and `ReviewSubmitForm` are dynamically imported (`next/dynamic(..., { ssr: false })`) so they never block initial storefront paint.
+- **Zero Caching for Transactional Routes:** `/cart`, `/checkout`, `/checkout/:path*`, `/payment/:path*`, and `/order/:path*` are strictly CSR with `Cache-Control: private, no-store` (`next.config.ts`) and `robots: noindex`.
