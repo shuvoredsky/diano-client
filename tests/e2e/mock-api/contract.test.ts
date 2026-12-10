@@ -346,4 +346,87 @@ describe('Mock API Contract Guard (OpenAPI / Backend DTO Parity)', () => {
     });
     expect(rev2.status).toBe(409);
   });
+
+  it('validates Phase 6 cart, checkout, shipping, coupon, idempotent order, and payment contracts', async () => {
+    // 1. Add item to guest cart
+    const addRes = await fetch(`${BASE}/api/v1/cart/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ variantId: 'v-em-m', quantity: 2 }),
+    });
+    expect(addRes.status).toBe(200);
+    const cartToken = addRes.headers.get('x-cart-token') ?? '';
+    expect(cartToken).toBeTruthy();
+    const guestHeaders = { 'Content-Type': 'application/json', 'x-cart-token': cartToken };
+
+    // 2. Validate cart
+    const valRes = await fetch(`${BASE}/api/v1/cart/validate`, { method: 'POST', headers: guestHeaders });
+    expect(valRes.status).toBe(200);
+    const valJson = (await valRes.json()) as { data: { isValid: boolean } };
+    expect(valJson.data.isValid).toBe(true);
+
+    // 3. Create checkout session
+    const sessRes = await fetch(`${BASE}/api/v1/checkout/sessions`, {
+      method: 'POST',
+      headers: guestHeaders,
+    });
+    expect(sessRes.status).toBe(201);
+    const sessJson = (await sessRes.json()) as {
+      data: { sessionId: string; totals: { subtotal: string; grandTotal: string } };
+    };
+    const sid = sessJson.data.sessionId;
+    expect(sessJson.data.totals.subtotal).toBe('3700.00');
+
+    // 4. Shipping methods + delivery + coupon
+    const shipRes = await fetch(`${BASE}/api/v1/shipping/methods?district=Dhaka&subtotal=3700.00`);
+    expect(shipRes.status).toBe(200);
+
+    const delivRes = await fetch(`${BASE}/api/v1/checkout/sessions/${sid}/delivery-method`, {
+      method: 'PATCH',
+      headers: guestHeaders,
+      body: JSON.stringify({ code: 'INSIDE_DHAKA_STD' }),
+    });
+    expect(delivRes.status).toBe(200);
+
+    const coupRes = await fetch(`${BASE}/api/v1/checkout/sessions/${sid}/coupon`, {
+      method: 'POST',
+      headers: guestHeaders,
+      body: JSON.stringify({ code: 'SAVE10' }),
+    });
+    expect(coupRes.status).toBe(200);
+
+    // 5. Idempotent POST /orders (same Idempotency-Key replays same order with 200)
+    const idempHeaders = { ...guestHeaders, 'Idempotency-Key': 'contract-idemp-1' };
+    const ord1 = await fetch(`${BASE}/api/v1/orders`, {
+      method: 'POST',
+      headers: idempHeaders,
+      body: JSON.stringify({ checkoutSessionId: sid }),
+    });
+    expect(ord1.status).toBe(201);
+    const ord1Json = (await ord1.json()) as { data: { id: string; orderNumber: string } };
+
+    const ord2 = await fetch(`${BASE}/api/v1/orders`, {
+      method: 'POST',
+      headers: idempHeaders,
+      body: JSON.stringify({ checkoutSessionId: sid }),
+    });
+    expect(ord2.status).toBe(200);
+    const ord2Json = (await ord2.json()) as { data: { id: string } };
+    expect(ord2Json.data.id).toBe(ord1Json.data.id);
+
+    // 6. Payment initiate + status
+    const initRes = await fetch(`${BASE}/api/v1/payments/initiate`, {
+      method: 'POST',
+      headers: guestHeaders,
+      body: JSON.stringify({ orderId: ord1Json.data.id }),
+    });
+    expect(initRes.status).toBe(200);
+    const initJson = (await initRes.json()) as { data: { gatewayUrl: string } };
+    expect(initJson.data.gatewayUrl).toContain('/mock-gateway/sslcommerz');
+
+    const statRes = await fetch(`${BASE}/api/v1/payments/${ord1Json.data.id}/status`);
+    expect(statRes.status).toBe(200);
+    const statJson = (await statRes.json()) as { data: { paymentStatus: string } };
+    expect(statJson.data.paymentStatus).toBe('PAID');
+  });
 });
