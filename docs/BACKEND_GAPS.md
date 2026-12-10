@@ -47,3 +47,14 @@
   - `terms-and-conditions` (Terms & Conditions)
   - `return-refund-policy` (Return & Refund Policy)
   - `shipping-policy` (Shipping & Delivery Policy)
+
+
+---
+
+## Phase 8A Section 1 — Concurrency & Race-Condition Gaps (Read-Only Audit of `../diano-server`)
+- **GAP-C31 (Blocker — Checkout Session Double-Order Race):** `orders.repository.ts:452-458, 621-631` uses `findUnique` + `update` without `SELECT FOR UPDATE` or conditional `updateMany({ where: { id, status: { not: 'CONVERTED' } } })`. Two parallel `POST /orders` with different `Idempotency-Key`s on the same `checkoutSessionId` can create duplicate orders.
+- **GAP-C32 (Should — Multi-Tab Same-Cart Double Checkout):** `orders.repository.ts:449-648` does not lock or clear the source `Cart` row inside the order transaction; two checkout sessions created from the same cart in two tabs can both place orders.
+- **GAP-C33 (Blocker — Flash Sale `soldCount` / `stockLimit` Not Enforced):** `coupons.repository.ts:227-327` initializes `FlashSaleItem.soldCount = 0`, but `orders.repository.ts` never atomically increments `soldCount` or checks `stockLimit`.
+- **GAP-C34 (Should — Coupon `perUserLimit` Read-Then-Write Race):** `coupons.calculator.ts:42` checks `perUserLimit` at apply time, not atomically inside `createOrderInTransaction`.
+- **GAP-C35 (Blocker — Parallel `POST /payments/initiate` Duplicate Payment Records):** `payments.service.ts:76-92, 134-141` checks active payment attempts outside a transaction/lock with no partial unique index on active `Payment(orderId)`.
+- **GAP-C36 (Should — Parallel `POST /orders/:id/cancel` Status Check Outside Transaction):** `orders.service.ts:207-220, 251-352` checks `order.status` before entering `$transaction` without `FOR UPDATE` or conditional `updateMany`.
