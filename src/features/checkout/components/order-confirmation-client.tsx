@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, PackageSearch, ShoppingBag } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,11 +12,27 @@ import {
   type OrderConfirmationSnapshot,
 } from '../lib/checkout-helpers';
 
+const subscribeNoop = () => () => {};
+let cachedSnapshotRaw: string | null | undefined;
+let cachedSnapshotVal: OrderConfirmationSnapshot | null = null;
+
+function getClientConfirmationSnapshot(): OrderConfirmationSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.sessionStorage.getItem('diano_order_confirmation');
+  if (raw !== cachedSnapshotRaw) {
+    cachedSnapshotRaw = raw;
+    cachedSnapshotVal = readOrderConfirmationSnapshot();
+  }
+  return cachedSnapshotVal;
+}
+
 export function OrderConfirmationClient() {
   const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
-  const [snapshot] = useState<OrderConfirmationSnapshot | null>(() =>
-    readOrderConfirmationSnapshot()
+  const snapshot = useSyncExternalStore(
+    subscribeNoop,
+    getClientConfirmationSnapshot,
+    () => null
   );
 
   useEffect(() => {

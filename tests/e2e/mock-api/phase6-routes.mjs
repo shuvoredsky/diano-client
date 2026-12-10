@@ -339,6 +339,14 @@ export async function handlePhase6Route(req, res, url, scenario, catalogProducts
     if (cartDto.items.length === 0) {
       return sendJson(res, 400, { success: false, message: 'Cart is empty.' });
     }
+    for (const existing of p6.sessionsById.values()) {
+      if (existing.cartKey === rec.guestToken && existing.status !== 'CONVERTED') {
+        return sendJson(res, 200, { success: true, data: serializeSession(existing) }, {
+          'Set-Cookie': `diano_checkout_secret=${existing.guestSecret}; HttpOnly; Path=/; SameSite=Lax`,
+          'x-checkout-secret': existing.guestSecret,
+        });
+      }
+    }
     p6.seq += 1;
     const sessionId = `chk-${p6.seq}`;
     const secret = `chk-secret-${p6.seq}`;
@@ -499,6 +507,12 @@ export async function handlePhase6Route(req, res, url, scenario, catalogProducts
     if (!session) {
       return sendJson(res, 404, { success: false, message: 'Checkout session not found.' });
     }
+    if (session.status === 'CONVERTED') {
+      return sendJson(res, 409, {
+        success: false,
+        message: 'Checkout session has already been converted to an order.',
+      });
+    }
 
     p6.seq += 1;
     const orderId = `ord-live-${p6.seq}`;
@@ -519,6 +533,7 @@ export async function handlePhase6Route(req, res, url, scenario, catalogProducts
     };
     p6.ordersById.set(orderId, order);
     p6.idempotencyMap.set(idempKey, orderId);
+    session.status = 'CONVERTED';
     p6.paymentsByOrderId.set(orderId, {
       orderId,
       orderNumber,
