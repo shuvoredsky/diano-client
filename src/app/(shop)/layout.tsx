@@ -5,6 +5,7 @@ import { AnnouncementBar } from '@/components/layout/announcement-bar';
 import { StoreHeader } from '@/components/layout/store-header';
 import { StoreFooter } from '@/components/layout/store-footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
+import { RouteFocusManager } from '@/components/shared/route-focus-manager';
 
 export default async function ShopLayout({ children }: { children: ReactNode }) {
   const { siteConfig, categories, pages, announcements } = await getStorefrontShellData();
@@ -23,6 +24,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
 
         <StoreHeader siteConfig={siteConfig} categories={categories} />
 
+        <RouteFocusManager />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
