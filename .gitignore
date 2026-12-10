@@ -36,3 +36,4 @@ AGENTS.md
 # local visual references & e2e screenshots (never commit third-party screenshots)
 docs/references/
 tests/e2e/__screens__/
+lighthouse-reports/
