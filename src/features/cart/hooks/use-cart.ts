@@ -123,3 +123,4 @@ export function useValidateCartMutation() {
     mutationFn: () => cartApi.validateCart(),
   });
 }
+

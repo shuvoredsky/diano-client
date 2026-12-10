@@ -46,3 +46,4 @@ export const checkoutNotesSchema = z.object({
 export type CheckoutCustomerValues = z.infer<typeof checkoutCustomerSchema>;
 export type CheckoutShippingValues = z.infer<typeof checkoutShippingSchema>;
 export type CheckoutCouponValues = z.infer<typeof checkoutCouponSchema>;
+

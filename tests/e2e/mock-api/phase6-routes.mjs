@@ -592,3 +592,4 @@ export async function handlePhase6Route(req, res, url, scenario, catalogProducts
 
   return false;
 }
+

@@ -88,3 +88,4 @@ export const checkoutApi = {
   getPaymentStatus: (orderId: string) =>
     api.get<PaymentStatusResult>(API_ENDPOINTS.PAYMENTS.STATUS(orderId)).then((r) => r.data),
 };
+

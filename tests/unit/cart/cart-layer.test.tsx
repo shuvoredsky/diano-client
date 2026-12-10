@@ -163,3 +163,4 @@ describe('Section 2 — Cart Data Layer, AddToCartButton & MiniCartDrawer', () =
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+

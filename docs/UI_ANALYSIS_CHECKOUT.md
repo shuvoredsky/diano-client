@@ -132,3 +132,4 @@ Layout reference ONLY (zero third-party names, logos, orange palette, or assets 
 | `POST /orders` stock changed | `409` | Show actionable banner with "Review Cart" CTA |
 | Payment URL not on allowlisted host | Client guard | Block navigation, show safe error with retry CTA |
 | URL says `status=success`, server says `FAILED` | `GET /payments/:orderId/status` | Render **FAILED** (never trust URL); offer Retry Payment |
+

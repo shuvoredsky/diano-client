@@ -111,3 +111,4 @@ export function readOrderConfirmationSnapshot(): OrderConfirmationSnapshot | nul
     return null;
   }
 }
+

@@ -65,3 +65,4 @@ export interface CartMergeResult {
   itemsCount: number;
   clampedItems: CartMergeClampedItem[];
 }
+

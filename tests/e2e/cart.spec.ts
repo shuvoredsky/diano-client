@@ -46,3 +46,4 @@ test.describe('Section 3 — Cart E2E (Add, Qty, Validate Warning, Remove, Empty
     await expect(page.getByText(/your shopping cart is empty/i)).toBeVisible();
   });
 });
+

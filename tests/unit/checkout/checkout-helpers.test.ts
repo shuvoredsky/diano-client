@@ -90,3 +90,4 @@ describe('Section 4A — Checkout Schemas, Idempotency Manager & Gateway Allowli
     expect(snap?.totals.grandTotal).toBe('1930.00');
   });
 });
+
